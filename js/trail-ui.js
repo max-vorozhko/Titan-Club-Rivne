@@ -188,7 +188,7 @@
     const r = lastResult;
     const place = lastPlace ? ` — #${lastPlace} у таблиці` : "";
     return {
-      text: `Підготовка до Житомирських вертикалей: трейл ${r.dist} км (D+ ${r.dplus} м) за ${formatTime(r.time)}${place} 🏔️🏃 А ти?`,
+      text: `Трейл ${r.dist} км (D+ ${r.dplus} м) за ${formatTime(r.time)}${place} 🏔️🏃 А ти?`,
       photo: async () => lastPhoto || storyImage(r, Leaderboard.getName(), lastPlace),
       filename: `titan-trail-${r.dist}k.png`,
     };

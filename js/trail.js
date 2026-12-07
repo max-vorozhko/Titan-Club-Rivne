@@ -1,4 +1,4 @@
-// «Трейл»: підготовка до Житомирських вертикалей — забіг лісовою стежкою з підйомами й спусками.
+// «Трейл»: забіг лісовою стежкою з підйомами й спусками.
 // Траси 7, 13 і 26 км фіксовані (однакові для всіх), тож рейтинг — найкращий час за весь час.
 (function () {
   const { formatTime, rng, hash } = window.SundayRun;
@@ -619,10 +619,9 @@
     c.textAlign = "center";
     c.fillStyle = ink;
     c.font = "700 70px Oswald, sans-serif";
-    c.fillText("ПІДГОТОВКА ДО", W / 2, 170);
-    c.font = "700 92px Oswald, sans-serif";
-    c.fillText("ЖИТОМИРСЬКИХ", W / 2, 270);
-    c.fillText("ВЕРТИКАЛЕЙ", W / 2, 370);
+    c.fillText("TITAN RUN", W / 2, 170);
+    c.font = "700 150px Oswald, sans-serif";
+    c.fillText("ТРЕЙЛ", W / 2, 340);
     c.font = "600 44px Montserrat, sans-serif";
     c.fillText(`Трейл ${result.dist} км · D+ ${result.dplus} м`, W / 2, 450);
 
