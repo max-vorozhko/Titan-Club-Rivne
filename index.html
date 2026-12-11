@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@200;400;500;600;700;800;900&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
   <!-- ?v=N: збільшуйте при кожному релізі, щоб браузери не брали старі файли з кешу -->
-  <link rel="stylesheet" href="css/style.css?v=53">
+  <link rel="stylesheet" href="css/style.css?v=55">
 </head>
 <body class="is-home">
   <header class="topbar">
@@ -34,6 +34,7 @@
       <button class="tabs__btn" data-tab="leaders" role="tab" hidden>Рейтинг</button>
       <button class="tabs__btn" data-tab="club" role="tab" hidden>Клуб</button>
       <button class="tabs__btn" data-tab="profile" role="tab" hidden>Профіль</button>
+      <button class="tabs__btn" data-tab="newyear" role="tab" hidden>Новорічний забіг</button>
     </nav>
     <div class="topbar__title" id="topbar-title"></div>
     <button class="coin-chip" id="topbar-coins" type="button" hidden aria-label="Монети">🪙 <b>0</b></button>
@@ -56,6 +57,11 @@
           <h1 class="home__name">TITAN <span>RUN</span></h1>
           <button class="coin-chip" id="home-coins" type="button" hidden aria-label="Монети">🪙 <b>0</b></button>
         </div>
+        <button class="ny-home" id="ny-home" data-go="newyear" type="button" hidden>
+          <span class="ny-home__ic" aria-hidden="true">🎄</span>
+          <span class="ny-home__txt"><b>Новорічний забіг · 1 січня</b><small id="ny-home-sub">27 або 10 км</small></span>
+          <span class="ny-home__go" aria-hidden="true">›</span>
+        </button>
         <div class="home__label"><span>Сьогодні</span><span class="home__day" id="today-day"></span></div>
         <div class="today" id="today"></div>
         <div class="home__label"><span>Усі режими</span></div>
@@ -467,6 +473,90 @@
       </div>
     </section>
 
+
+    <!-- НОВОРІЧНИЙ ЗАБІГ 1 СІЧНЯ: опис і реєстрація (js/newyear.js) -->
+    <section id="tab-newyear" class="tab">
+      <div class="panel ny">
+        <img class="ny__banner" src="assets/newyear-2027.jpg" alt="Перші 27 км 2027-го — Новорічний забіг Titan Club Rivne, 1 січня 2027">
+        <h2>Новорічний забіг</h2>
+        <p class="ny__lead">Традиція клубу: 1 січня біжимо стільки кілометрів, який настав рік. У 2027-му це 27 км. Не гонка на час, а спільна новорічна пробіжка в спокійному темпі.</p>
+        <ul class="ny-facts">
+          <li><span aria-hidden="true">📅</span><span id="ny-when">1 січня 2027</span></li>
+          <li><span aria-hidden="true">📍</span><span id="ny-where">Rankova Studio, вул. Петра Могили, 28, Рівне</span></li>
+          <li><span aria-hidden="true">🏁</span><span>Обидві дистанції стартують разом. Спільний фініш: кава, смаколики й святковий торт</span></li>
+        </ul>
+
+        <h3 class="ny__h">Дистанції</h3>
+        <div class="ny-dists">
+          <div class="ny-dist ny-dist--27"><b>27 км</b><p>Головна дистанція за традицією. На 15-му км — пункт гідратації та харчування для загальної групи.</p></div>
+          <div class="ny-dist ny-dist--10"><b>10 км</b><p>Щоб почати рік легше: для новачків і тих, хто хоче пробігтися з клубом.</p></div>
+        </div>
+
+        <h3 class="ny__h">Програма дня</h3>
+        <ul class="ny-plan">
+          <li><b>08:55</b><span>Збір і фото до старту</span></li>
+          <li><b>09:00</b><span>Хвилина мовчання</span></li>
+          <li><b>09:01</b><span>Старт обох дистанцій</span></li>
+          <li><b>Фініш</b><span>Вручення медалей, кава, смаколики й святковий торт у Rankova Studio</span></li>
+        </ul>
+
+        <h3 class="ny__h">Внесок</h3>
+        <div class="ny-medal">
+          <img src="assets/newyear-2027-medal.jpg" alt="Медаль фінішера у формі блина для штанги" class="ny-medal__img">
+          <div>
+            <p><b>З медаллю — 500 грн.</b> Фірмова новорічна медаль у формі блина для штанги, гідратація на трасі, кава й торт на фініші. <span id="ny-medal-until">Реєстрація з медаллю — до 22 грудня включно.</span><span id="ny-medal-closed" hidden>Реєстрацію з медаллю закрито 22 грудня.</span></p>
+            <p class="muted ny-small">Медалі виготовляємо під точну кількість учасників, тому після 22 грудня — лише без медалі.</p>
+            <p><b>Без медалі — 250 грн.</b> Гідратація на трасі, кава й торт на фініші. До 31 грудня.</p>
+          </div>
+        </div>
+
+        <h3 class="ny__h">Що взяти з собою</h3>
+        <ul class="ny-bring">
+          <li>Одяг шарами, шапку, бафф і рукавиці</li>
+          <li>Кросівки з протектором — можливі сніг і лід</li>
+          <li>Теплий одяг на переодягання після фінішу</li>
+          <li>Воду або гель, якщо біжиш 27 км</li>
+        </ul>
+        <p class="muted ny-small">Питання — Макс Ворожко: <a href="tel:+380663941133">+38 066 394 1133</a> · <a href="https://t.me/max_vorozhko" target="_blank" rel="noopener">Telegram @max_vorozhko</a></p>
+
+        <div class="ny-mine" id="ny-mine" hidden>
+          <h3 class="ny__h">Мої заявки</h3>
+          <ul class="ny-mine__list" id="ny-mine-list"></ul>
+          <p class="ny-status" id="ny-mine-status" role="status"></p>
+        </div>
+
+        <p class="ny-note" id="ny-closed" hidden>Реєстрацію закрито. Якщо не встиг(ла) — напиши організатору.</p>
+        <p class="ny-note" id="ny-offline" hidden>Реєстрація зараз недоступна. Спробуй пізніше.</p>
+        <button class="btn btn--ghost btn--wide" id="ny-add" type="button" hidden>+ Ще один учасник</button>
+
+        <form class="ny-form" id="ny-form" novalidate>
+          <h3 class="ny__h" id="ny-form-title">Реєстрація</h3>
+          <fieldset class="ny-choice">
+            <legend>Дистанція</legend>
+            <label class="ny-opt ny-opt--27"><input type="radio" name="ny-dist" value="27" checked><span><b>27 км</b></span></label>
+            <label class="ny-opt ny-opt--10"><input type="radio" name="ny-dist" value="10"><span><b>10 км</b></span></label>
+          </fieldset>
+          <fieldset class="ny-choice ny-choice--pkg">
+            <legend>Пакет</legend>
+            <label class="ny-opt"><input type="radio" name="ny-pkg" value="medal" id="ny-pkg-medal" checked><span><b>З медаллю · 500 грн</b><small>до 22 грудня</small></span></label>
+            <label class="ny-opt"><input type="radio" name="ny-pkg" value="base" id="ny-pkg-base"><span><b>Без медалі · 250 грн</b><small>до 31 грудня</small></span></label>
+          </fieldset>
+          <label class="ny-field">Прізвище та ім'я<input id="ny-name" class="ny-input" maxlength="60" autocomplete="name" required></label>
+          <label class="ny-field">Телефон<input id="ny-phone" class="ny-input" type="tel" inputmode="tel" maxlength="20" placeholder="+380" autocomplete="tel" required></label>
+          <label class="ny-field">Дата народження<input id="ny-birth" class="ny-input" type="date" min="1930-01-01" max="2015-12-31" required></label>
+          <label class="ny-field">Контакт на випадок екстреної ситуації<input id="ny-sos" class="ny-input" maxlength="80" placeholder="Ім'я та телефон" required></label>
+          <label class="ny-field">Instagram або Telegram <small>(за бажанням)</small><input id="ny-social" class="ny-input" maxlength="60" placeholder="@нік"></label>
+          <label class="ny-agree"><input type="checkbox" id="ny-agree"><span>Я самостійно відповідаю за стан свого здоров'я і погоджуюся з правилами забігу.</span></label>
+          <div class="ny-total"><span>До оплати</span><b id="ny-total">500 грн</b></div>
+          <button class="btn btn--primary btn--wide" id="ny-submit" type="submit">Зареєструватися</button>
+          <p class="ny-status" id="ny-status" role="status"></p>
+          <p class="muted ny-small">Після заявки оплати внесок на банку Monobank з коментарем — його покажемо тут. Статус оплати й стартовий номер з'являться в «Моїх заявках».</p>
+        </form>
+
+        <div class="ny-partner"><span>Партнер</span><img src="assets/rankova-studio.png" alt="Rankova Studio"></div>
+      </div>
+    </section>
+
     <!-- ПРОФІЛЬ -->
     <section id="tab-profile" class="tab">
       <div class="panel profile">
@@ -639,29 +729,30 @@
     <button class="bnav__btn" data-nav="profile" type="button"><i>👤</i>Профіль</button>
   </nav>
 
-  <script src="js/config.js?v=53"></script>
-  <script src="js/kyiv.js?v=53"></script>
-  <script src="js/analytics.js?v=53"></script>
-  <script src="js/errors.js?v=53"></script>
-  <script src="js/leaderboard.js?v=53"></script>
-  <script src="js/share.js?v=53"></script>
-  <script src="js/avatar.js?v=53"></script>
-  <script src="js/profile.js?v=53"></script>
-  <script src="js/rewards.js?v=53"></script>
-  <script src="js/game.js?v=53"></script>
-  <script src="js/app.js?v=53"></script>
-  <script src="js/sunday.js?v=53"></script>
-  <script src="js/sunday-ui.js?v=53"></script>
-  <script src="js/trail.js?v=53"></script>
-  <script src="js/trail-ui.js?v=53"></script>
-  <script src="js/draw.js?v=53"></script>
-  <script src="js/profile-ui.js?v=53"></script>
-  <script src="js/account.js?v=53"></script>
-  <script src="js/yearkm.js?v=53"></script>
-  <script src="js/photo.js?v=53"></script>
-  <script src="js/club.js?v=53"></script>
-  <script src="js/club-ui.js?v=53"></script>
-  <script src="js/pwa.js?v=53"></script>
-  <script src="js/today.js?v=53"></script>
+  <script src="js/config.js?v=55"></script>
+  <script src="js/kyiv.js?v=55"></script>
+  <script src="js/analytics.js?v=55"></script>
+  <script src="js/errors.js?v=55"></script>
+  <script src="js/leaderboard.js?v=55"></script>
+  <script src="js/share.js?v=55"></script>
+  <script src="js/avatar.js?v=55"></script>
+  <script src="js/profile.js?v=55"></script>
+  <script src="js/rewards.js?v=55"></script>
+  <script src="js/game.js?v=55"></script>
+  <script src="js/app.js?v=55"></script>
+  <script src="js/sunday.js?v=55"></script>
+  <script src="js/sunday-ui.js?v=55"></script>
+  <script src="js/trail.js?v=55"></script>
+  <script src="js/trail-ui.js?v=55"></script>
+  <script src="js/draw.js?v=55"></script>
+  <script src="js/profile-ui.js?v=55"></script>
+  <script src="js/account.js?v=55"></script>
+  <script src="js/yearkm.js?v=55"></script>
+  <script src="js/photo.js?v=55"></script>
+  <script src="js/club.js?v=55"></script>
+  <script src="js/club-ui.js?v=55"></script>
+  <script src="js/pwa.js?v=55"></script>
+  <script src="js/newyear.js?v=55"></script>
+  <script src="js/today.js?v=55"></script>
 </body>
 </html>
