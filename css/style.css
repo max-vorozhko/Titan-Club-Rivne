@@ -806,3 +806,11 @@ body:not(.in-mode):not(.is-home) .topbar__title { display: block; }
 .ny-story .ny-small { color: rgba(255,255,255,.7); margin-top: 8px; }
 .ny-mine__story { margin-top: 6px; }
 .ny-story__btns .btn { font-size: 16px; letter-spacing: .5px; padding: 12px 10px; min-width: 0; }
+
+/* Новорічний забіг: таймер до старту */
+.ny-timer { margin: 0 0 14px; padding: 14px 12px 12px; border-radius: 14px; background: linear-gradient(160deg, #2B2B31 0%, #3a2a24 60%, #C94600 140%); color: #fff; text-align: center; flex-shrink: 0; }
+.ny-timer__lbl { margin: 0 0 8px; font: 600 14px var(--font); letter-spacing: .3px; color: rgba(255,255,255,.85); }
+.ny-timer__row { display: flex; justify-content: center; gap: 8px; }
+.ny-timer__row div { flex: 1; max-width: 84px; background: rgba(255,255,255,.08); border-radius: 10px; padding: 8px 2px 6px; }
+.ny-timer__row b { display: block; font: 700 32px/1 var(--font-display); font-variant-numeric: tabular-nums; color: #FFC21A; }
+.ny-timer__row span { display: block; margin-top: 4px; font-size: 12px; color: rgba(255,255,255,.75); }

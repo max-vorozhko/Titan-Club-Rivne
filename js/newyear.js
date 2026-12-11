@@ -64,6 +64,10 @@
     } else if (!regOpen()) sub = "Реєстрацію закрито · побачимось на старті";
     else if (medalOpen()) sub = "27 або 10 км · медаль — при реєстрації до 22 грудня";
     else sub = "27 або 10 км · реєстрація без медалі до 31 грудня";
+    const leftMs = startAt() - Date.now();
+    const days = Math.floor(leftMs / 86400000);
+    if (days > 0) sub = `⏱ ${days} ${plural(days, "день", "дні", "днів")} до старту · ${sub}`;
+    else if (leftMs > 0) sub = `⏱ Старт уже скоро · ${sub}`;
     $("ny-home-sub").textContent = sub;
   }
 
@@ -232,6 +236,52 @@
     } catch (err) {
       if (!loaded) sayMine("Не вдалося завантажити твої заявки. Перевір інтернет.", true);
     }
+  }
+
+  // ---------- Таймер до старту ----------
+  // Старт 1 січня о NY.start за Києвом (взимку UTC+2); без часу — опівночі
+  function startAt() {
+    const m = /^(\d{1,2}):(\d{2})$/.exec(NY.start || "");
+    return m ? Date.UTC(NY.year, 0, 1, +m[1] - 2, +m[2]) : Date.UTC(NY.year, 0, 1, -2, 0);
+  }
+
+  function plural(n, one, few, many) {
+    const a = n % 10, b = n % 100;
+    if (a === 1 && b !== 11) return one;
+    if (a >= 2 && a <= 4 && (b < 12 || b > 14)) return few;
+    return many;
+  }
+
+  const pad = (n) => (n < 10 ? "0" + n : String(n));
+  let timerId = 0;
+
+  function tick() {
+    const box = $("ny-timer");
+    const left = startAt() - Date.now();
+    box.hidden = Date.now() > SHOW_UNTIL;
+    if (left <= 0) {
+      $("ny-timer-lbl").textContent = Date.now() - startAt() < 6 * 3600000 ? "Забіг уже стартував! 🏃🎄" : "Дякуємо всім, хто біг! 🎉";
+      $("ny-timer-row").hidden = true;
+      stopTimer();
+      return;
+    }
+    const sec = Math.floor(left / 1000);
+    const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60), s2 = sec % 60;
+    $("ny-t-d").textContent = d;
+    $("ny-t-dl").textContent = plural(d, "день", "дні", "днів");
+    $("ny-t-h").textContent = pad(h);
+    $("ny-t-m").textContent = pad(m);
+    $("ny-t-s").textContent = pad(s2);
+  }
+
+  function startTimer() {
+    tick();
+    if (!timerId && startAt() > Date.now()) timerId = setInterval(tick, 1000);
+  }
+
+  function stopTimer() {
+    clearInterval(timerId);
+    timerId = 0;
   }
 
   // ---------- Поділитися ----------
@@ -467,6 +517,8 @@
   // ---------- Події ----------
 
   document.addEventListener("titan:tab", (e) => {
+    if (e.detail === "newyear") startTimer();
+    else stopTimer();
     if (e.detail === "newyear") open();
   });
   $("ny-form").addEventListener("submit", submit);
