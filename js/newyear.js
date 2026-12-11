@@ -98,6 +98,7 @@
       <div class="ny-mine__top"><b>${escapeHtml(r.name)}</b>${bib}</div>
       <div class="ny-mine__meta">${r.dist} км · ${PKG[r.pkg]} · ${state}</div>
       ${kit}${r.paid ? "" : payBlock(r)}
+      <button class="link ny-mine__story" data-ny-story="${escapeHtml(r.id)}" type="button">📸 Картинка для сторіс</button>
       ${r.paid ? "" : `<button class="link ny-mine__cancel" data-ny-cancel="${escapeHtml(r.id)}" type="button">Скасувати заявку</button>`}
     </li>`;
   }
@@ -132,11 +133,21 @@
   const say = sayIn("ny-status");
   const sayMine = sayIn("ny-mine-status");
 
+  // «+380 0671234567», «0671234567», «+380 +380671234567» → «+380 67 123 45 67»; інше лишаємо як є
+  function normPhone(raw) {
+    let d = raw.replace(/\D/g, "");
+    if (d.indexOf("380380") === 0) d = d.slice(3);
+    if (d.indexOf("3800") === 0) d = "380" + d.slice(4);
+    if (d.length === 10 && d[0] === "0") d = "38" + d;
+    if (d.length !== 12 || d.indexOf("380") !== 0) return raw;
+    return `+${d.slice(0, 3)} ${d.slice(3, 5)} ${d.slice(5, 8)} ${d.slice(8, 10)} ${d.slice(10)}`;
+  }
+
   function readForm() {
     const v = (id) => $(id).value.trim().replace(/\s+/g, " ");
     const dist = document.querySelector('input[name="ny-dist"]:checked');
     const pkg = document.querySelector('input[name="ny-pkg"]:checked');
-    const r = { name: v("ny-name"), phone: v("ny-phone"), birth: $("ny-birth").value, sos: v("ny-sos"), social: v("ny-social") };
+    const r = { name: v("ny-name"), phone: normPhone(v("ny-phone")), birth: $("ny-birth").value, sos: v("ny-sos"), social: v("ny-social") };
     if (r.name.length < 2) return { error: "Вкажи прізвище та ім'я", field: "ny-name" };
     if (!/^\+?[0-9 ()-]{9,20}$/.test(r.phone)) return { error: "Перевір номер телефону", field: "ny-phone" };
     if (!/^(19|20)[0-9]{2}-[0-9]{2}-[0-9]{2}$/.test(r.birth)) return { error: "Вкажи дату народження", field: "ny-birth" };
@@ -172,8 +183,7 @@
       renderHome();
       syncPkg();
       if (window.Analytics && Analytics.event) Analytics.event(`ny-reg-${reg.dist}-${reg.pkg}`);
-      const item = $("ny-mine-list").lastElementChild;
-      if (item) item.scrollIntoView({ behavior: "smooth", block: "start" });
+      showStory(mine[mine.length - 1], true);
     } catch (err) {
       say("Не вдалося надіслати 😕 Перевір інтернет і спробуй ще раз.", true);
     } finally {
@@ -224,12 +234,254 @@
     }
   }
 
+  // ---------- Поділитися ----------
+
+  const SITE = (cfg.shareUrl || location.href.split("#")[0]).replace(/#.*$/, "");
+  const EVENT_URL = SITE + "#newyear";
+  const shareText = () =>
+    `Новорічний забіг Titan Club Rivne: 1 січня ${NY.year} біжимо ${NY.year % 100} км (або 10 км) і починаємо рік правильно 🏃‍♂️🎄 Реєстрація:`;
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (e) {}
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch (e) {}
+    ta.remove();
+    return ok;
+  }
+
+  async function shareEvent() {
+    const say2 = sayIn("ny-share-status");
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "Новорічний забіг Titan Club Rivne", text: shareText(), url: EVENT_URL });
+        track("ny-share-link");
+        return say2("");
+      } catch (e) {
+        if (e && e.name === "AbortError") return;
+      }
+    }
+    const ok = await copyText(`${shareText()} ${EVENT_URL}`);
+    say2(ok ? "Посилання скопійовано — встав його в чат другу 👍" : EVENT_URL);
+    track("ny-share-copy");
+  }
+
+  function track(name) {
+    try {
+      if (window.Analytics && Analytics.event) Analytics.event(name);
+    } catch (e) {}
+  }
+
+  function loadImg(src) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = src;
+    });
+  }
+
+  // Текст з розрідкою (canvas letterSpacing є не в усіх WebView, тож малюємо посимвольно)
+  function spaced(g, text, x, y, sp) {
+    const w = [...text].reduce((a, ch) => a + g.measureText(ch).width, 0) + sp * (text.length - 1);
+    let cx = x - w / 2;
+    g.textAlign = "left";
+    for (const ch of text) {
+      g.fillText(ch, cx, y);
+      cx += g.measureText(ch).width + sp;
+    }
+    g.textAlign = "center";
+  }
+
+  function fitFont(g, text, weight, size, family, maxW) {
+    let s = size;
+    do {
+      g.font = `${weight} ${s}px ${family}`;
+      s -= 4;
+    } while (g.measureText(text).width > maxW && s > 20);
+  }
+
+  // Картинка 1080×1920 для сторіс: світанок 1 січня, дистанція, медаль (для пакета з медаллю), ім'я
+  async function storyImage(r) {
+    const W = 1080, H = 1920;
+    const c = document.createElement("canvas");
+    c.width = W;
+    c.height = H;
+    const g = c.getContext("2d");
+    try {
+      await Promise.all([document.fonts.load("700 100px Oswald"), document.fonts.load("600 40px Montserrat"), document.fonts.load("700 40px Montserrat")]);
+    } catch (e) {}
+    const is10 = r.dist === "10";
+    const accent = is10 ? "#7DB8F0" : "#FFC21A";
+
+    // небо: ніч → світанок
+    const sky = g.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, "#1B1C24");
+    sky.addColorStop(0.45, "#33333A");
+    sky.addColorStop(0.78, is10 ? "#1F5E9E" : "#C94600");
+    sky.addColorStop(1, is10 ? "#2F7FD0" : "#F85A0A");
+    g.fillStyle = sky;
+    g.fillRect(0, 0, W, H);
+    // сніжинки (детерміновані, щоб картинка була однакова щоразу)
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 140; i++) {
+      const x = rnd() * W, y = rnd() * H * 0.9, rad = 1.5 + rnd() * 4;
+      g.fillStyle = `rgba(255,255,255,${0.15 + rnd() * 0.45})`;
+      g.beginPath();
+      g.arc(x, y, rad, 0, Math.PI * 2);
+      g.fill();
+    }
+    // сонце на горизонті
+    const sun = g.createRadialGradient(W / 2, H + 120, 40, W / 2, H + 120, 900);
+    sun.addColorStop(0, "rgba(255,214,120,.85)");
+    sun.addColorStop(1, "rgba(255,214,120,0)");
+    g.fillStyle = sun;
+    g.fillRect(0, H - 900, W, 900);
+
+    g.textAlign = "center";
+    g.textBaseline = "alphabetic";
+    try {
+      const logo = await loadImg("assets/logo-np-white.png");
+      const lw = 270, lh = (logo.height / logo.width) * lw;
+      g.drawImage(logo, (W - lw) / 2, 96, lw, lh);
+    } catch (e) {}
+
+    g.fillStyle = "#ffffff";
+    g.font = "700 64px Oswald, sans-serif";
+    spaced(g, "Я БІЖУ", W / 2, 470, 12);
+    g.font = "700 420px Oswald, sans-serif";
+    const numW = g.measureText(r.dist).width;
+    g.font = "700 130px Oswald, sans-serif";
+    const kmW = g.measureText("КМ").width;
+    const x0 = (W - numW - 28 - kmW) / 2;
+    g.textAlign = "left";
+    g.font = "700 420px Oswald, sans-serif";
+    g.fillText(r.dist, x0, 880);
+    g.fillStyle = accent;
+    g.font = "700 130px Oswald, sans-serif";
+    g.fillText("КМ", x0 + numW + 28, 880);
+    g.textAlign = "center";
+    g.fillStyle = "#ffffff";
+    g.font = "700 60px Oswald, sans-serif";
+    spaced(g, `ПЕРШІ КІЛОМЕТРИ ${NY.year}-ГО`, W / 2, 975, 5);
+
+    let y;
+    if (r.pkg === "medal") {
+      try {
+        const m = await loadImg("assets/ny-medal.png");
+        const mh = 500, mw = (m.width / m.height) * mh;
+        g.drawImage(m, (W - mw) / 2, 1020, mw, mh);
+      } catch (e) {}
+      y = 1590;
+    } else {
+      g.font = "600 46px Montserrat, sans-serif";
+      g.fillStyle = "rgba(255,255,255,.88)";
+      g.fillText("Новорічна традиція клубу:", W / 2, 1140);
+      g.fillText("1 січня біжимо стільки км, який рік", W / 2, 1205);
+      y = 1400;
+    }
+
+    g.fillStyle = "#ffffff";
+    fitFont(g, r.name, 700, 66, "Montserrat, sans-serif", W - 160);
+    g.fillText(r.name, W / 2, y);
+    if (r.bib) {
+      g.font = "700 50px Oswald, sans-serif";
+      g.fillStyle = accent;
+      g.fillText(`СТАРТОВИЙ № ${bibText(r.bib)}`, W / 2, y + 66);
+    }
+
+    // низ
+    g.fillStyle = "rgba(0,0,0,.3)";
+    g.fillRect(0, H - 240, W, 240);
+    g.fillStyle = "#ffffff";
+    g.font = "700 50px Oswald, sans-serif";
+    const when = NY.start ? `1 СІЧНЯ ${NY.year} · ${NY.start}` : `1 СІЧНЯ ${NY.year}`;
+    g.fillText(`${when} · RANKOVA STUDIO`, W / 2, H - 165);
+    g.font = "600 34px Montserrat, sans-serif";
+    g.fillText("Біжи з нами 👉 реєстрація в застосунку Titan Run", W / 2, H - 100);
+    g.fillStyle = "rgba(255,255,255,.8)";
+    g.font = "600 34px Montserrat, sans-serif";
+    g.fillText("@titan.club.rivne", W / 2, H - 50);
+
+    return new Promise((resolve) => c.toBlob(resolve, "image/jpeg", 0.92));
+  }
+
+  let story = null; // { reg, blob, url }
+
+  async function showStory(r, fresh) {
+    if (!r) return;
+    const box = $("ny-story");
+    $("ny-story-title").textContent = fresh ? "Ти в списку! Поділись із друзями 🎉" : `Картинка для сторіс · ${r.name}`;
+    box.hidden = false;
+    $("ny-story-img").removeAttribute("src");
+    try {
+      const blob = await storyImage(r);
+      if (story && story.url) URL.revokeObjectURL(story.url);
+      story = { reg: r, blob, url: URL.createObjectURL(blob) };
+      $("ny-story-img").src = story.url;
+    } catch (e) {
+      $("ny-story-title").textContent = "Не вдалося створити картинку 😕";
+    }
+    box.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  const storyName = () => `titan-novorichnyi-zabih-${story.reg.dist}km.jpg`;
+
+  function saveStory() {
+    const a = document.createElement("a");
+    a.href = story.url;
+    a.download = storyName();
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    track("ny-story-save");
+  }
+
+  async function shareStory() {
+    if (!story) return;
+    const file = new File([story.blob], storyName(), { type: "image/jpeg" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], text: `${shareText()} ${EVENT_URL}` });
+        track("ny-story-share");
+        return;
+      } catch (e) {
+        if (e && e.name === "AbortError") return;
+      }
+    }
+    saveStory();
+    sayMine("Цей браузер не вміє ділитись картинкою напряму: її збережено, додай у сторіс вручну 📸");
+  }
+
   // ---------- Події ----------
 
   document.addEventListener("titan:tab", (e) => {
     if (e.detail === "newyear") open();
   });
   $("ny-form").addEventListener("submit", submit);
+  $("ny-share").addEventListener("click", shareEvent);
+  $("ny-story-share").addEventListener("click", shareStory);
+  $("ny-story-save").addEventListener("click", () => story && saveStory());
+  if (/; wv\)/.test(navigator.userAgent)) $("ny-story-wv").hidden = false;
+  // Поле телефону: «+380 » вже стоїть; якщо стерли — повертаємо при фокусі
+  $("ny-phone").addEventListener("focus", (e) => {
+    if (!e.target.value.trim()) e.target.value = "+380 ";
+  });
+  $("ny-phone").addEventListener("blur", (e) => {
+    const n = normPhone(e.target.value.trim());
+    if (n !== e.target.value.trim()) e.target.value = n;
+  });
   $("ny-form").addEventListener("change", (e) => {
     if (e.target.name === "ny-pkg" || e.target.name === "ny-dist") syncPkg();
   });
@@ -243,11 +495,21 @@
     if (c) return cancel(c.dataset.nyCancel);
     const cp = e.target.closest("[data-ny-copy]");
     if (cp) copyComment(cp.dataset.nyCopy);
+    const st = e.target.closest("[data-ny-story]");
+    if (st) showStory(mine.find((x) => x.id === st.dataset.nyStory), false);
   });
 
   renderHome();
   // Статус на картці головної: тихо підвантажуємо заявки, якщо Firebase увімкнено і картку видно
   if (cfg.firebase && Date.now() < SHOW_UNTIL) loadMine().then(renderHome, () => {});
 
-  window.NewYear = { open, config: NY };
+  // Посилання «…#newyear» з «Поділитися забігом» одразу відкриває сторінку забігу
+  if (location.hash === "#newyear" && Date.now() < SHOW_UNTIL) {
+    window.addEventListener("load", () => {
+      const b = document.querySelector('.tabs__btn[data-tab="newyear"]');
+      if (b) setTimeout(() => b.click(), 0);
+    });
+  }
+
+  window.NewYear = { open, config: NY, storyImage };
 })();
