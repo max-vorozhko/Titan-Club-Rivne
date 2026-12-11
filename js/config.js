@@ -23,6 +23,9 @@ window.TITAN_CONFIG = Object.assign(
     // Google-таблиця відвідуваності для адмінки (admin.html → «Таблиця»): лише копія, головні дані — в адмінці.
     // id — частина посилання між /d/ і /edit; таблиця лишається приватною, доступ — через Google-вхід адміна.
     attendanceSheet: { id: "1_GkYJtKmIGXlxWziViNhWwbQTiB34pIkdRG8UyP3FnM", tab: "Аркуш1", kmTab: "Кілометри" },
+    // Новорічний забіг 1 січня (вкладка «Забіг 1 січня», js/newyear.js). Час збору й старту — між лапками, напр. "09:00"
+    // (порожньо — у застосунку буде «час старту уточнимо»). payUrl — банка Monobank для внесків (500 / 250 грн).
+    newYear: { gather: "", start: "", payUrl: "" },
     // Публічна адреса гри, якою діляться гравці
     shareUrl: "https://max-vorozhko.github.io/Titan-Club-Rivne/",
     firebase: {

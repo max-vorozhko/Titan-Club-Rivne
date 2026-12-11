@@ -7,8 +7,8 @@
   const ROTATION = { 1: "game", 2: "trail", 3: "game", 4: "trail", 5: "game", 6: "sunday", 0: "sunday" };
   const DAYS = ["Неділя", "Понеділок", "Вівторок", "Середа", "Четвер", "П'ятниця", "Субота"];
   const NAMES = { game: "Біг", trail: "Трейл", sunday: "Неділя" };
-  const TITLES = { leaders: "Рейтинг", club: "Клуб", photo: "Фото з пробіжки", profile: "Профіль" };
-  const NAV_OF = { home: "play", game: "play", sunday: "play", trail: "play", draw: "play", leaders: "leaders", club: "club", photo: "photo", profile: "profile" };
+  const TITLES = { leaders: "Рейтинг", club: "Клуб", photo: "Фото з пробіжки", profile: "Профіль", newyear: "Забіг 1 січня" };
+  const NAV_OF = { home: "play", game: "play", sunday: "play", trail: "play", draw: "play", leaders: "leaders", club: "club", photo: "photo", profile: "profile", newyear: "play" };
   const WEEK_MS = 7 * 864e5;
 
   const plural = (n, one, few, many) => {

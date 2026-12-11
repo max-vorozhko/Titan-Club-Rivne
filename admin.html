@@ -17,8 +17,8 @@
   <meta name="apple-mobile-web-app-title" content="Titan Адмін">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=50">
-  <link rel="stylesheet" href="css/admin.css?v=50">
+  <link rel="stylesheet" href="css/style.css?v=54">
+  <link rel="stylesheet" href="css/admin.css?v=54">
 </head>
 <body class="admin-page">
   <header class="adm-head">
@@ -61,6 +61,7 @@
         <button class="seg__btn" data-pane="athletes" type="button"><i>👥</i>Атлети</button>
         <button class="seg__btn" data-pane="users" type="button"><i>🔑</i><span id="usr-tab">Входи</span></button>
         <button class="seg__btn" data-pane="yearkm" type="button"><i>🏃</i>Пробіг</button>
+        <button class="seg__btn" data-pane="newyear" type="button"><i>🎄</i>Забіг 1.01</button>
         <button class="seg__btn" data-pane="codes" type="button" hidden id="adm-tab-codes"><i>🎟</i>Промокоди</button>
         <button class="seg__btn" data-pane="sheet" type="button"><i>⇅</i>Таблиця</button>
       </nav>
@@ -136,6 +137,26 @@
         </div>
       </section>
 
+      <!-- Новорічний забіг 1 січня: заявки учасників, оплата, стартові номери, видача пакетів -->
+      <section class="adm-pane" id="pane-newyear" hidden>
+        <div class="adm-tiles" id="ny-adm-summary"></div>
+        <div class="adm-card">
+          <h2>Учасники забігу 1 січня</h2>
+          <p class="muted">Заявки з застосунку. Позначте «Оплачено», коли гроші прийшли на банку: учасник отримає стартовий номер (27 км — 001, 002…; 10 км — 101, 102…) і побачить статус у застосунку. «Пакет видано» — при видачі номера й медалі.</p>
+          <div class="ny-adm-filters">
+            <input class="lb-form__input" id="ny-adm-search" type="search" placeholder="Пошук: ім'я, телефон, коментар" aria-label="Пошук учасника">
+            <select class="ny-adm-select" id="ny-adm-dist" aria-label="Дистанція">
+              <option value="">Усі дистанції</option><option value="27">27 км</option><option value="10">10 км</option>
+            </select>
+            <select class="ny-adm-select" id="ny-adm-pay" aria-label="Оплата">
+              <option value="">Усі заявки</option><option value="no">Очікують оплату</option><option value="yes">Оплачено</option>
+            </select>
+          </div>
+          <ul class="ny-adm-list" id="ny-adm-list"></ul>
+          <p class="adm-status" id="ny-adm-status"></p>
+        </div>
+      </section>
+
       <!-- Промокоди: лише власник -->
       <section class="adm-pane" id="pane-codes" hidden>
         <div class="adm-card">
@@ -178,9 +199,9 @@
 
   <div class="toast toast--global" id="global-toast"></div>
 
-  <script src="js/config.js?v=50"></script>
-  <script src="js/kyiv.js?v=50"></script>
-  <script src="js/club.js?v=50"></script>
-  <script src="js/admin.js?v=50"></script>
+  <script src="js/config.js?v=54"></script>
+  <script src="js/kyiv.js?v=54"></script>
+  <script src="js/club.js?v=54"></script>
+  <script src="js/admin.js?v=54"></script>
 </body>
 </html>

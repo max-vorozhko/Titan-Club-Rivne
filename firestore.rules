@@ -290,6 +290,58 @@ service cloud.firestore {
             && n.added < r.added && n.added >= 0 && n.log.size() < r.log.size());
     }
 
+    // ---------- Новорічний забіг 1 січня: реєстрація (js/newyear.js, admin.html → «Забіг 1.01») ----------
+    // nyRun/{рік}/regs/{id}. Заявку створює будь-хто (анонімний профіль пристрою), лише від свого uid.
+    // Бачить свої заявки лише той самий пристрій (запит where uid == свій), усі — адміни клубу.
+    // Учасник може скасувати (видалити) лише неоплачену заявку. Оплату, стартовий номер, видачу пакета й нотатку
+    // ставлять лише адміни. Терміни — кінець 22 (з медаллю) і 31 грудня (без медалі) за Києвом, UTC+2;
+    // дублюються в js/newyear.js (MEDAL_UNTIL, REG_UNTIL) — міняти разом.
+    match /nyRun/{year}/regs/{id} {
+      allow get, list: if isClubAdmin() || (request.auth != null && resource.data.uid == request.auth.uid);
+      allow create: if request.auth != null && year == '2027' && validNyReg(request.resource.data);
+      allow update: if isClubAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paid', 'paidAt', 'bib', 'kit', 'note', 'updatedBy', 'updatedAt'])
+        && validNyAdmin(request.resource.data);
+      allow delete: if isClubAdmin()
+        || (request.auth != null && resource.data.uid == request.auth.uid && resource.data.get('paid', false) == false);
+    }
+
+    // Лічильники стартових номерів nyRun/{рік}: n27 (номери 1, 2, …) і n10 (101, 102, …) — лише адміни
+    match /nyRun/{year} {
+      allow read: if isClubAdmin();
+      allow create, update: if isClubAdmin()
+        && request.resource.data.keys().hasOnly(['n27', 'n10', 'updatedAt'])
+        && request.resource.data.get('n27', 0) is int && request.resource.data.get('n27', 0) >= 0 && request.resource.data.get('n27', 0) <= 99
+        && request.resource.data.get('n10', 0) is int && request.resource.data.get('n10', 0) >= 0 && request.resource.data.get('n10', 0) <= 899
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    function validNyReg(d) {
+      return d.keys().hasAll(['uid', 'name', 'phone', 'birth', 'sos', 'dist', 'pkg', 'agree', 'createdAt'])
+        && d.keys().hasOnly(['uid', 'name', 'phone', 'birth', 'sos', 'social', 'dist', 'pkg', 'agree', 'createdAt'])
+        && d.uid == request.auth.uid
+        && d.name is string && d.name.size() >= 2 && d.name.size() <= 60
+        && d.phone is string && d.phone.matches('^[+]?[0-9 ()-]{9,20}$')
+        && d.birth is string && d.birth.matches('^(19|20)[0-9]{2}-[0-9]{2}-[0-9]{2}$')
+        && d.sos is string && d.sos.size() >= 3 && d.sos.size() <= 80
+        && (!('social' in d) || (d.social is string && d.social.size() <= 60))
+        && d.dist in ['27', '10']
+        && d.pkg in ['medal', 'base']
+        && d.agree == true
+        && d.createdAt == request.time
+        && request.time < timestamp.date(2026, 12, d.pkg == 'medal' ? 22 : 31) + duration.value(22, 'h');
+    }
+
+    function validNyAdmin(d) {
+      return d.get('paid', false) is bool
+        && (!('paidAt' in d) || d.paidAt == null || d.paidAt is timestamp)
+        && (!('bib' in d) || d.bib == null || (d.bib is int && d.bib >= 1 && d.bib <= 999))
+        && d.get('kit', false) is bool
+        && (!('note' in d) || (d.note is string && d.note.size() <= 200))
+        && d.updatedBy == verifiedEmail()
+        && d.updatedAt == request.time;
+    }
+
     // Одноразові промокоди codes/{КОД}. Звичайні гравці не бачать і не перебирають коди:
     // можуть лише «погасити» конкретний код, який знають, і лише разом із нарахуванням буста собі.
     match /codes/{code} {

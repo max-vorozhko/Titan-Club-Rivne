@@ -483,6 +483,189 @@
     }
   });
 
+  // ---------- Новорічний забіг 1 січня: заявки з застосунку (js/newyear.js) ----------
+  // nyRun/{рік}/regs/{id}: дані учасника (лише читання) + поля адміна paid, paidAt, bib, kit, note.
+  // Стартовий номер видається при першій позначці «Оплачено» з лічильника nyRun/{рік} (n27 → 1, 2…; n10 → 101, 102…).
+
+  const NY_YEAR = 2027;
+  const NY_PRICE = { medal: 500, base: 250 };
+  const NY_PKG = { medal: "з медаллю", base: "без медалі" };
+  const nyMeta = () => db.collection("nyRun").doc(String(NY_YEAR));
+  const nyCol = () => nyMeta().collection("regs");
+  const nyBib = (n) => (n < 100 ? String(n).padStart(3, "0") : String(n));
+  const nyStamp = () => ({ updatedBy: user.email, updatedAt: FV.serverTimestamp() });
+  let nyRegs = [];
+
+  // Вік на день забігу (1 січня)
+  function nyAge(birth) {
+    const p = String(birth || "").split("-").map(Number);
+    if (p.length !== 3 || !p[0]) return "";
+    return NY_YEAR - p[0] - (p[1] > 1 || p[2] > 1 ? 1 : 0);
+  }
+
+  async function loadNy() {
+    status("ny-adm-status", "Завантажую…");
+    try {
+      const snap = await nyCol().get();
+      const ms = (r) => (r.createdAt && r.createdAt.toMillis ? r.createdAt.toMillis() : 0);
+      nyRegs = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => ms(a) - ms(b));
+      status("ny-adm-status", "");
+      renderNy();
+    } catch (e) {
+      status("ny-adm-status", "Не вдалося завантажити заявки 😕", true);
+    }
+  }
+
+  function renderNySummary() {
+    const paid = nyRegs.filter((r) => r.paid);
+    const sum = paid.reduce((s, r) => s + (NY_PRICE[r.pkg] || 0), 0);
+    const tiles = [
+      ["Заявок", nyRegs.length],
+      ["27 км", nyRegs.filter((r) => r.dist === "27").length],
+      ["10 км", nyRegs.filter((r) => r.dist === "10").length],
+      ["З медаллю", nyRegs.filter((r) => r.pkg === "medal").length],
+      ["Оплачено", paid.length],
+      ["Очікують оплату", nyRegs.length - paid.length],
+      ["Сума оплат", `${sum.toLocaleString("uk-UA")} грн`],
+      ["Пакетів видано", nyRegs.filter((r) => r.kit).length],
+    ];
+    $("ny-adm-summary").innerHTML = tiles
+      .map(([l, v]) => `<div class="stat"><span class="stat__val">${v}</span><span class="stat__lbl">${l}</span></div>`)
+      .join("");
+  }
+
+  function nyRow(r) {
+    const when = r.createdAt && r.createdAt.toDate ? r.createdAt.toDate().toLocaleDateString("uk-UA", { day: "numeric", month: "short" }) : "";
+    const age = nyAge(r.birth);
+    const tel = String(r.phone).replace(/[^0-9+]/g, "");
+    return `<li class="ny-reg ny-reg--${r.dist}${r.paid ? " is-paid" : ""}">
+      <div class="ny-reg__top">
+        <b>${escapeHtml(r.name)}</b>
+        ${r.bib ? `<span class="ny-reg__bib">№ ${nyBib(r.bib)}</span>` : ""}
+      </div>
+      <div class="ny-reg__tags">
+        <span class="ny-reg__dist">${r.dist} км</span>
+        <span>${NY_PKG[r.pkg] || r.pkg} · ${NY_PRICE[r.pkg] || "?"} грн</span>
+        <span class="${r.paid ? "ny-reg__ok" : "ny-reg__wait"}">${r.paid ? "✅ оплачено" : "⏳ очікує оплату"}</span>
+        ${r.kit ? `<span class="ny-reg__ok">🎒 пакет видано</span>` : ""}
+      </div>
+      <div class="ny-reg__meta">
+        <a href="tel:${escapeHtml(tel)}">${escapeHtml(r.phone)}</a>
+        <span>🎂 ${escapeHtml(r.birth || "")}${age !== "" ? ` (${age})` : ""}</span>
+        <span>🆘 ${escapeHtml(r.sos || "")}</span>
+        ${r.social ? `<span>${escapeHtml(r.social)}</span>` : ""}
+        ${when ? `<span>заявка ${when}</span>` : ""}
+      </div>
+      <p class="ny-reg__comment">Коментар до оплати: ${escapeHtml(`${r.name}, ${r.dist} км, ${NY_PKG[r.pkg] || ""}`)}</p>
+      ${r.note ? `<p class="ny-reg__note">📝 ${escapeHtml(r.note)}</p>` : ""}
+      <div class="ny-reg__acts">
+        <label class="ny-reg__check"><input type="checkbox" data-ny-paid="${r.id}"${r.paid ? " checked" : ""}> Оплачено</label>
+        <label class="ny-reg__check"><input type="checkbox" data-ny-kit="${r.id}"${r.kit ? " checked" : ""}> Пакет видано</label>
+        <button class="link" data-ny-bib="${r.id}" type="button">${r.bib ? "змінити №" : "задати №"}</button>
+        <button class="link" data-ny-note="${r.id}" type="button">нотатка</button>
+        <button class="link adm-danger" data-ny-del="${r.id}" type="button">видалити</button>
+      </div>
+    </li>`;
+  }
+
+  function renderNy() {
+    renderNySummary();
+    const q = $("ny-adm-search").value.trim().toLowerCase();
+    const dist = $("ny-adm-dist").value;
+    const pay = $("ny-adm-pay").value;
+    const rows = nyRegs.filter(
+      (r) =>
+        (!dist || r.dist === dist) &&
+        (!pay || (pay === "yes") === !!r.paid) &&
+        (!q || [r.name, r.phone, r.social, r.note, r.sos].join(" ").toLowerCase().includes(q))
+    );
+    $("ny-adm-list").innerHTML = rows.length
+      ? rows.map(nyRow).join("")
+      : `<li class="adm-athlete is-inactive"><div><b>${nyRegs.length ? "Нікого за цим фільтром" : "Заявок ще немає"}</b></div></li>`;
+  }
+
+  // «Оплачено»: якщо номера ще немає, беремо наступний з лічильника тієї самої дистанції (у транзакції,
+  // щоб два адміни одночасно не видали однаковий номер). Зняти позначку — номер лишається за учасником.
+  async function nySetPaid(id, paid) {
+    const ref = nyCol().doc(id);
+    if (!paid) return ref.update({ paid: false, paidAt: null, ...nyStamp() });
+    let bib = null;
+    await db.runTransaction(async (tx) => {
+      const meta = await tx.get(nyMeta());
+      const cur = await tx.get(ref);
+      const r = cur.data();
+      const m = meta.exists ? meta.data() : {};
+      const upd = { paid: true, paidAt: FV.serverTimestamp(), ...nyStamp() };
+      bib = r.bib || null;
+      if (!bib) {
+        const key = r.dist === "27" ? "n27" : "n10";
+        const next = (m[key] || 0) + 1;
+        bib = r.dist === "27" ? next : 100 + next;
+        tx.set(nyMeta(), { n27: m.n27 || 0, n10: m.n10 || 0, [key]: next, updatedAt: FV.serverTimestamp() });
+        upd.bib = bib;
+      }
+      tx.update(ref, upd);
+    });
+    return bib;
+  }
+
+  $("ny-adm-list").addEventListener("change", async (e) => {
+    const paid = e.target.closest("[data-ny-paid]");
+    const kit = e.target.closest("[data-ny-kit]");
+    if (!paid && !kit) return;
+    e.target.disabled = true;
+    try {
+      if (paid) {
+        const bib = await nySetPaid(paid.dataset.nyPaid, paid.checked);
+        toast(paid.checked ? `✓ Оплачено${bib ? ` · № ${nyBib(bib)}` : ""}` : "Позначку оплати знято");
+      } else {
+        await nyCol().doc(kit.dataset.nyKit).update({ kit: kit.checked, ...nyStamp() });
+        toast(kit.checked ? "✓ Пакет видано" : "Позначку пакета знято");
+      }
+      await loadNy();
+    } catch (err) {
+      e.target.checked = !e.target.checked;
+      e.target.disabled = false;
+      status("ny-adm-status", "Не вдалося зберегти 😕 Перевірте інтернет і права адміна.", true);
+    }
+  });
+
+  $("ny-adm-list").addEventListener("click", async (e) => {
+    const bibBtn = e.target.closest("[data-ny-bib]");
+    const noteBtn = e.target.closest("[data-ny-note]");
+    const delBtn = e.target.closest("[data-ny-del]");
+    const id = (bibBtn || noteBtn || delBtn || {}).dataset;
+    if (!id) return;
+    const r = nyRegs.find((x) => x.id === (id.nyBib || id.nyNote || id.nyDel));
+    if (!r) return;
+    try {
+      if (bibBtn) {
+        const raw = window.prompt(`Стартовий номер для «${r.name}» (порожньо — без номера):`, r.bib ? String(r.bib) : "");
+        if (raw === null) return;
+        const n = raw.trim() === "" ? null : Number(raw.trim());
+        if (n !== null && !(Number.isInteger(n) && n >= 1 && n <= 999)) return status("ny-adm-status", "Номер — ціле число від 1 до 999", true);
+        const dup = n !== null && nyRegs.find((x) => x.id !== r.id && x.bib === n);
+        if (dup && !window.confirm(`№ ${nyBib(n)} вже має «${dup.name}». Все одно призначити?`)) return;
+        await nyCol().doc(r.id).update({ bib: n, ...nyStamp() });
+        toast(n === null ? "Номер знято" : `✓ № ${nyBib(n)}`);
+      } else if (noteBtn) {
+        const raw = window.prompt(`Нотатка про «${r.name}» (до 200 символів, бачать лише адміни):`, r.note || "");
+        if (raw === null) return;
+        await nyCol().doc(r.id).update({ note: raw.trim().slice(0, 200), ...nyStamp() });
+        toast("✓ Нотатку збережено");
+      } else {
+        if (!window.confirm(`Видалити заявку «${r.name}, ${r.dist} км»? Цю дію не можна скасувати.`)) return;
+        await nyCol().doc(r.id).delete();
+        toast("Заявку видалено");
+      }
+      await loadNy();
+    } catch (err) {
+      status("ny-adm-status", "Не вдалося зберегти 😕", true);
+    }
+  });
+
+  ["ny-adm-search", "ny-adm-dist", "ny-adm-pay"].forEach((idName) => $(idName).addEventListener("input", renderNy));
+
   // ---------- Промокоди (лише власник) ----------
 
   function newCode() {
@@ -707,8 +890,9 @@
     const btn = e.target.closest("[data-pane]");
     if (!btn) return;
     $("adm-tabs").querySelectorAll(".seg__btn").forEach((b) => b.classList.toggle("is-active", b === btn));
-    ["runs", "athletes", "users", "yearkm", "codes", "sheet"].forEach((p) => ($("pane-" + p).hidden = p !== btn.dataset.pane));
+    ["runs", "athletes", "users", "yearkm", "newyear", "codes", "sheet"].forEach((p) => ($("pane-" + p).hidden = p !== btn.dataset.pane));
     if (btn.dataset.pane === "yearkm") loadYearKm();
+    if (btn.dataset.pane === "newyear") loadNy();
     if (btn.dataset.pane === "codes") loadCodes();
     if (btn.dataset.pane === "users") loadUsers();
   });
