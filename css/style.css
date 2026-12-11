@@ -791,3 +791,26 @@ body:not(.in-mode):not(.is-home) .topbar__title { display: block; }
 .ny-bring { margin: 0 0 8px; padding-left: 20px; line-height: 1.5; flex-shrink: 0; }
 .ny-bring li { margin: 2px 0; }
 .ny-small a { color: #C94600; font-weight: 600; text-decoration: none; }
+
+/* Новорічний забіг: без горизонтального зсуву (панель прокручується, тож будь-який ширший елемент зсував екран) */
+.panel.ny { overflow-x: hidden; }
+.ny .ny-input { min-width: 0; max-width: 100%; display: block; }
+.ny input[type="date"].ny-input { -webkit-appearance: none; appearance: none; text-align: left; }
+.ny-share { margin: 4px 0 0; flex-shrink: 0; }
+.ny-story { margin: 12px 0 4px; padding: 14px; border-radius: 14px; background: #2B2B31; color: #fff; text-align: center; flex-shrink: 0; }
+.ny-story__title { font: 700 18px var(--font-display); margin: 0 0 10px; }
+.ny-story__img { display: block; width: 62%; max-width: 260px; margin: 0 auto 12px; border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+.ny-story__btns { display: flex; gap: 10px; justify-content: center; }
+.ny-story__btns .btn { flex: 1; max-width: 170px; }
+.ny-story .btn--ghost { color: #fff; border-color: rgba(255,255,255,.5); }
+.ny-story .ny-small { color: rgba(255,255,255,.7); margin-top: 8px; }
+.ny-mine__story { margin-top: 6px; }
+.ny-story__btns .btn { font-size: 16px; letter-spacing: .5px; padding: 12px 10px; min-width: 0; }
+
+/* Новорічний забіг: таймер до старту */
+.ny-timer { margin: 0 0 14px; padding: 14px 12px 12px; border-radius: 14px; background: linear-gradient(160deg, #2B2B31 0%, #3a2a24 60%, #C94600 140%); color: #fff; text-align: center; flex-shrink: 0; }
+.ny-timer__lbl { margin: 0 0 8px; font: 600 14px var(--font); letter-spacing: .3px; color: rgba(255,255,255,.85); }
+.ny-timer__row { display: flex; justify-content: center; gap: 8px; }
+.ny-timer__row div { flex: 1; max-width: 84px; background: rgba(255,255,255,.08); border-radius: 10px; padding: 8px 2px 6px; }
+.ny-timer__row b { display: block; font: 700 32px/1 var(--font-display); font-variant-numeric: tabular-nums; color: #FFC21A; }
+.ny-timer__row span { display: block; margin-top: 4px; font-size: 12px; color: rgba(255,255,255,.75); }

@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@200;400;500;600;700;800;900&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
   <!-- ?v=N: збільшуйте при кожному релізі, щоб браузери не брали старі файли з кешу -->
-  <link rel="stylesheet" href="css/style.css?v=55">
+  <link rel="stylesheet" href="css/style.css?v=57">
 </head>
 <body class="is-home">
   <header class="topbar">
@@ -478,6 +478,15 @@
     <section id="tab-newyear" class="tab">
       <div class="panel ny">
         <img class="ny__banner" src="assets/newyear-2027.jpg" alt="Перші 27 км 2027-го — Новорічний забіг Titan Club Rivne, 1 січня 2027">
+        <div class="ny-timer" id="ny-timer" hidden>
+          <p class="ny-timer__lbl" id="ny-timer-lbl">До старту залишилось</p>
+          <div class="ny-timer__row" id="ny-timer-row">
+            <div><b id="ny-t-d">0</b><span id="ny-t-dl">днів</span></div>
+            <div><b id="ny-t-h">00</b><span>год</span></div>
+            <div><b id="ny-t-m">00</b><span>хв</span></div>
+            <div><b id="ny-t-s">00</b><span>с</span></div>
+          </div>
+        </div>
         <h2>Новорічний забіг</h2>
         <p class="ny__lead">Традиція клубу: 1 січня біжимо стільки кілометрів, який настав рік. У 2027-му це 27 км. Не гонка на час, а спільна новорічна пробіжка в спокійному темпі.</p>
         <ul class="ny-facts">
@@ -485,6 +494,8 @@
           <li><span aria-hidden="true">📍</span><span id="ny-where">Rankova Studio, вул. Петра Могили, 28, Рівне</span></li>
           <li><span aria-hidden="true">🏁</span><span>Обидві дистанції стартують разом. Спільний фініш: кава, смаколики й святковий торт</span></li>
         </ul>
+        <button class="btn btn--ghost btn--wide ny-share" id="ny-share" type="button">📤 Поділитися забігом</button>
+        <p class="ny-status" id="ny-share-status" role="status"></p>
 
         <h3 class="ny__h">Дистанції</h3>
         <div class="ny-dists">
@@ -521,6 +532,15 @@
 
         <div class="ny-mine" id="ny-mine" hidden>
           <h3 class="ny__h">Мої заявки</h3>
+          <div class="ny-story" id="ny-story" hidden>
+            <p class="ny-story__title" id="ny-story-title">Ти в списку! Поділись із друзями 🎉</p>
+            <img class="ny-story__img" id="ny-story-img" alt="Картинка для сторіс: учасник Новорічного забігу Titan Club Rivne">
+            <div class="ny-story__btns">
+              <button class="btn btn--primary" id="ny-story-share" type="button">Поділитися</button>
+              <button class="btn btn--ghost" id="ny-story-save" type="button">Зберегти</button>
+            </div>
+            <p class="muted ny-small" id="ny-story-wv" hidden>У застосунку для Android картинка не зберігається. Відкрий сайт у браузері, щоб поділитися нею.</p>
+          </div>
           <ul class="ny-mine__list" id="ny-mine-list"></ul>
           <p class="ny-status" id="ny-mine-status" role="status"></p>
         </div>
@@ -542,7 +562,7 @@
             <label class="ny-opt"><input type="radio" name="ny-pkg" value="base" id="ny-pkg-base"><span><b>Без медалі · 250 грн</b><small>до 31 грудня</small></span></label>
           </fieldset>
           <label class="ny-field">Прізвище та ім'я<input id="ny-name" class="ny-input" maxlength="60" autocomplete="name" required></label>
-          <label class="ny-field">Телефон<input id="ny-phone" class="ny-input" type="tel" inputmode="tel" maxlength="20" placeholder="+380" autocomplete="tel" required></label>
+          <label class="ny-field">Телефон<input id="ny-phone" class="ny-input" type="tel" inputmode="tel" maxlength="20" value="+380 " placeholder="+380 67 123 45 67" autocomplete="tel" required></label>
           <label class="ny-field">Дата народження<input id="ny-birth" class="ny-input" type="date" min="1930-01-01" max="2015-12-31" required></label>
           <label class="ny-field">Контакт на випадок екстреної ситуації<input id="ny-sos" class="ny-input" maxlength="80" placeholder="Ім'я та телефон" required></label>
           <label class="ny-field">Instagram або Telegram <small>(за бажанням)</small><input id="ny-social" class="ny-input" maxlength="60" placeholder="@нік"></label>
@@ -729,30 +749,30 @@
     <button class="bnav__btn" data-nav="profile" type="button"><i>👤</i>Профіль</button>
   </nav>
 
-  <script src="js/config.js?v=55"></script>
-  <script src="js/kyiv.js?v=55"></script>
-  <script src="js/analytics.js?v=55"></script>
-  <script src="js/errors.js?v=55"></script>
-  <script src="js/leaderboard.js?v=55"></script>
-  <script src="js/share.js?v=55"></script>
-  <script src="js/avatar.js?v=55"></script>
-  <script src="js/profile.js?v=55"></script>
-  <script src="js/rewards.js?v=55"></script>
-  <script src="js/game.js?v=55"></script>
-  <script src="js/app.js?v=55"></script>
-  <script src="js/sunday.js?v=55"></script>
-  <script src="js/sunday-ui.js?v=55"></script>
-  <script src="js/trail.js?v=55"></script>
-  <script src="js/trail-ui.js?v=55"></script>
-  <script src="js/draw.js?v=55"></script>
-  <script src="js/profile-ui.js?v=55"></script>
-  <script src="js/account.js?v=55"></script>
-  <script src="js/yearkm.js?v=55"></script>
-  <script src="js/photo.js?v=55"></script>
-  <script src="js/club.js?v=55"></script>
-  <script src="js/club-ui.js?v=55"></script>
-  <script src="js/pwa.js?v=55"></script>
-  <script src="js/newyear.js?v=55"></script>
-  <script src="js/today.js?v=55"></script>
+  <script src="js/config.js?v=57"></script>
+  <script src="js/kyiv.js?v=57"></script>
+  <script src="js/analytics.js?v=57"></script>
+  <script src="js/errors.js?v=57"></script>
+  <script src="js/leaderboard.js?v=57"></script>
+  <script src="js/share.js?v=57"></script>
+  <script src="js/avatar.js?v=57"></script>
+  <script src="js/profile.js?v=57"></script>
+  <script src="js/rewards.js?v=57"></script>
+  <script src="js/game.js?v=57"></script>
+  <script src="js/app.js?v=57"></script>
+  <script src="js/sunday.js?v=57"></script>
+  <script src="js/sunday-ui.js?v=57"></script>
+  <script src="js/trail.js?v=57"></script>
+  <script src="js/trail-ui.js?v=57"></script>
+  <script src="js/draw.js?v=57"></script>
+  <script src="js/profile-ui.js?v=57"></script>
+  <script src="js/account.js?v=57"></script>
+  <script src="js/yearkm.js?v=57"></script>
+  <script src="js/photo.js?v=57"></script>
+  <script src="js/club.js?v=57"></script>
+  <script src="js/club-ui.js?v=57"></script>
+  <script src="js/pwa.js?v=57"></script>
+  <script src="js/newyear.js?v=57"></script>
+  <script src="js/today.js?v=57"></script>
 </body>
 </html>
