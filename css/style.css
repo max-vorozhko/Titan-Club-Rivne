@@ -782,3 +782,12 @@ body:not(.in-mode):not(.is-home) .topbar__title { display: block; }
 .ny-partner { display: flex; align-items: center; gap: 14px; justify-content: center; margin-top: 26px; }
 .ny-partner span { font-size: 13px; font-weight: 600; color: var(--muted); }
 .ny-partner img { height: 40px; width: auto; }
+
+/* Новорічний забіг: програма дня й список речей */
+.ny-plan { list-style: none; margin: 0 0 4px; padding: 0; flex-shrink: 0; }
+.ny-plan li { display: flex; gap: 12px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid rgba(51,51,58,.1); line-height: 1.35; }
+.ny-plan li:last-child { border-bottom: 0; }
+.ny-plan b { flex: 0 0 52px; font-family: Oswald, sans-serif; font-size: 17px; color: #F85A0A; }
+.ny-bring { margin: 0 0 8px; padding-left: 20px; line-height: 1.5; flex-shrink: 0; }
+.ny-bring li { margin: 2px 0; }
+.ny-small a { color: #C94600; font-weight: 600; text-decoration: none; }

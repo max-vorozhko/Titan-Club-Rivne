@@ -14,7 +14,7 @@
       start: "", // час старту, напр. "09:00"
       place: "Rankova Studio, вул. Петра Могили, 28, Рівне",
       payUrl: "", // банка Monobank для внесків на забіг
-      contact: "@max_vorozhko",
+      contact: "@max_vorozhko (+38 066 394 1133)",
     },
     cfg.newYear || {}
   );
