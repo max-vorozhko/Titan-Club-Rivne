@@ -25,7 +25,7 @@ window.TITAN_CONFIG = Object.assign(
     attendanceSheet: { id: "1_GkYJtKmIGXlxWziViNhWwbQTiB34pIkdRG8UyP3FnM", tab: "Аркуш1", kmTab: "Кілометри" },
     // Новорічний забіг 1 січня (вкладка «Забіг 1 січня», js/newyear.js). Час збору й старту — між лапками, напр. "09:00"
     // (порожньо — у застосунку буде «час старту уточнимо»). payUrl — банка Monobank для внесків (500 / 250 грн).
-    newYear: { gather: "08:55", start: "09:01", payUrl: "" },
+    newYear: { gather: "08:55", start: "09:01", payUrl: "https://send.monobank.ua/jar/9WqFi1U3Zd" },
     // Публічна адреса гри, якою діляться гравці
     shareUrl: "https://max-vorozhko.github.io/Titan-Club-Rivne/",
     firebase: {
