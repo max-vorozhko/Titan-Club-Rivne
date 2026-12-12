@@ -306,6 +306,41 @@ service cloud.firestore {
         || (request.auth != null && resource.data.uid == request.auth.uid && resource.data.get('paid', false) == false);
     }
 
+    // Публічний список «Хто біжить» nyRun/{рік}/runners/{id заявки}: бачать усі. Лише ім'я, дистанція, пакет,
+    // онлайн і оплата — телефон, дата народження й екстрений контакт лишаються в приватній заявці regs/{id}.
+    // Учасник створює картку разом зі своєю заявкою (те саме id, ті самі дані, paid = false) і видаляє разом із
+    // неоплаченою заявкою. Адміни створюють, оновлюють і видаляють будь-які картки (позначка оплати, вирівнювання).
+    match /nyRun/{year}/runners/{id} {
+      allow read: if true;
+      allow create: if isClubAdmin() && validNyRunner(request.resource.data)
+        || (request.auth != null && year == '2027'
+          && validNyRunner(request.resource.data)
+          && request.resource.data.paid == false
+          && request.resource.data.createdAt == request.time
+          && getAfter(/databases/$(database)/documents/nyRun/$(year)/regs/$(id)).data.uid == request.auth.uid
+          && nyRunnerOf(request.resource.data, getAfter(/databases/$(database)/documents/nyRun/$(year)/regs/$(id)).data));
+      allow update: if isClubAdmin() && validNyRunner(request.resource.data);
+      allow delete: if isClubAdmin()
+        || (request.auth != null
+          && get(/databases/$(database)/documents/nyRun/$(year)/regs/$(id)).data.uid == request.auth.uid
+          && get(/databases/$(database)/documents/nyRun/$(year)/regs/$(id)).data.get('paid', false) == false);
+    }
+
+    function validNyRunner(d) {
+      return d.keys().hasAll(['name', 'dist', 'pkg', 'paid'])
+        && d.keys().hasOnly(['name', 'dist', 'pkg', 'online', 'paid', 'createdAt'])
+        && d.name is string && d.name.size() >= 2 && d.name.size() <= 60
+        && d.dist in ['27', '10']
+        && d.pkg in ['medal', 'base']
+        && d.get('online', false) is bool
+        && d.paid is bool
+        && (!('createdAt' in d) || d.createdAt is timestamp);
+    }
+
+    function nyRunnerOf(p, r) {
+      return p.name == r.name && p.dist == r.dist && p.pkg == r.pkg && p.get('online', false) == r.get('online', false);
+    }
+
     // Лічильники стартових номерів nyRun/{рік}: n27 (номери 1, 2, …) і n10 (101, 102, …) — лише адміни
     match /nyRun/{year} {
       allow read: if isClubAdmin();
@@ -316,15 +351,19 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
     }
 
+    // Онлайн-учасник (біжить у своєму місті, online = true): лише з медаллю, яку надсилаємо Новою поштою (post)
     function validNyReg(d) {
       return d.keys().hasAll(['uid', 'name', 'phone', 'birth', 'sos', 'dist', 'pkg', 'agree', 'createdAt'])
-        && d.keys().hasOnly(['uid', 'name', 'phone', 'birth', 'sos', 'social', 'dist', 'pkg', 'agree', 'createdAt'])
+        && d.keys().hasOnly(['uid', 'name', 'phone', 'birth', 'sos', 'social', 'online', 'post', 'dist', 'pkg', 'agree', 'createdAt'])
         && d.uid == request.auth.uid
         && d.name is string && d.name.size() >= 2 && d.name.size() <= 60
         && d.phone is string && d.phone.matches('^[+]?[0-9 ()-]{9,20}$')
         && d.birth is string && d.birth.matches('^(19|20)[0-9]{2}-[0-9]{2}-[0-9]{2}$')
         && d.sos is string && d.sos.size() >= 3 && d.sos.size() <= 80
         && (!('social' in d) || (d.social is string && d.social.size() <= 60))
+        && d.get('online', false) is bool
+        && (!('post' in d) || (d.post is string && d.post.size() <= 120))
+        && (d.get('online', false) == false || (d.pkg == 'medal' && d.get('post', '').size() >= 5))
         && d.dist in ['27', '10']
         && d.pkg in ['medal', 'base']
         && d.agree == true

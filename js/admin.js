@@ -492,6 +492,9 @@
   const NY_PKG = { medal: "з медаллю", base: "без медалі" };
   const nyMeta = () => db.collection("nyRun").doc(String(NY_YEAR));
   const nyCol = () => nyMeta().collection("regs");
+  // Публічна картка учасника для списку «Хто біжить» у застосунку: лише ім'я, дистанція, пакет, онлайн, оплата
+  const nyRunners = () => nyMeta().collection("runners");
+  const nyPublic = (r) => ({ name: r.name, dist: r.dist, pkg: r.pkg, online: !!r.online, paid: !!r.paid, ...(r.createdAt ? { createdAt: r.createdAt } : {}) });
   const nyBib = (n) => (n < 100 ? String(n).padStart(3, "0") : String(n));
   const nyStamp = () => ({ updatedBy: user.email, updatedAt: FV.serverTimestamp() });
   let nyRegs = [];
@@ -511,8 +514,37 @@
       nyRegs = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => ms(a) - ms(b));
       status("ny-adm-status", "");
       renderNy();
+      nySyncRunners();
     } catch (e) {
       status("ny-adm-status", "Не вдалося завантажити заявки 😕", true);
+    }
+  }
+
+  // Публічний список вирівнюємо із заявками: дописуємо картки заявкам без картки (зокрема зі старих версій
+  // застосунку), оновлюємо розбіжності, прибираємо картки видалених заявок. Пишемо лише те, що відрізняється.
+  async function nySyncRunners() {
+    try {
+      const snap = await nyRunners().get();
+      const have = new Map(snap.docs.map((d) => [d.id, d.data()]));
+      const batch = db.batch();
+      let n = 0;
+      nyRegs.forEach((r) => {
+        const want = nyPublic(r);
+        const cur = have.get(r.id);
+        const same = cur && ["name", "dist", "pkg", "online", "paid"].every((k) => (k === "online" || k === "paid" ? !!cur[k] === want[k] : cur[k] === want[k]));
+        if (!same) {
+          batch.set(nyRunners().doc(r.id), want);
+          n++;
+        }
+        have.delete(r.id);
+      });
+      have.forEach((_, id) => {
+        batch.delete(nyRunners().doc(id));
+        n++;
+      });
+      if (n) await batch.commit();
+    } catch (e) {
+      status("ny-adm-status", "Список «Хто біжить» у застосунку не оновився 😕 Перевірте права адміна (правила Firestore).", true);
     }
   }
 
@@ -524,6 +556,7 @@
       ["27 км", nyRegs.filter((r) => r.dist === "27").length],
       ["10 км", nyRegs.filter((r) => r.dist === "10").length],
       ["З медаллю", nyRegs.filter((r) => r.pkg === "medal").length],
+      ["Онлайн", nyRegs.filter((r) => r.online).length],
       ["Оплачено", paid.length],
       ["Очікують оплату", nyRegs.length - paid.length],
       ["Сума оплат", `${sum.toLocaleString("uk-UA")} грн`],
@@ -545,6 +578,7 @@
       </div>
       <div class="ny-reg__tags">
         <span class="ny-reg__dist">${r.dist} км</span>
+        ${r.online ? `<span class="ny-reg__online">🌐 онлайн</span>` : ""}
         <span>${NY_PKG[r.pkg] || r.pkg} · ${NY_PRICE[r.pkg] || "?"} грн</span>
         <span class="${r.paid ? "ny-reg__ok" : "ny-reg__wait"}">${r.paid ? "✅ оплачено" : "⏳ очікує оплату"}</span>
         ${r.kit ? `<span class="ny-reg__ok">🎒 пакет видано</span>` : ""}
@@ -556,7 +590,8 @@
         ${r.social ? `<span>${escapeHtml(r.social)}</span>` : ""}
         ${when ? `<span>заявка ${when}</span>` : ""}
       </div>
-      <p class="ny-reg__comment">Коментар до оплати: ${escapeHtml(`${r.name}, ${r.dist} км, ${NY_PKG[r.pkg] || ""}`)}</p>
+      ${r.online ? `<p class="ny-reg__note">📦 Медаль Новою поштою: ${escapeHtml(r.post || "адресу не вказано")}</p>` : ""}
+      <p class="ny-reg__comment">Коментар до оплати: ${escapeHtml(`${r.name}, ${r.dist} км, ${NY_PKG[r.pkg] || ""}${r.online ? ", онлайн" : ""}`)}</p>
       ${r.note ? `<p class="ny-reg__note">📝 ${escapeHtml(r.note)}</p>` : ""}
       <div class="ny-reg__acts">
         <label class="ny-reg__check"><input type="checkbox" data-ny-paid="${r.id}"${r.paid ? " checked" : ""}> Оплачено</label>
@@ -577,7 +612,7 @@
       (r) =>
         (!dist || r.dist === dist) &&
         (!pay || (pay === "yes") === !!r.paid) &&
-        (!q || [r.name, r.phone, r.social, r.note, r.sos].join(" ").toLowerCase().includes(q))
+        (!q || [r.name, r.phone, r.social, r.note, r.sos, r.post, r.online ? "онлайн" : ""].join(" ").toLowerCase().includes(q))
     );
     $("ny-adm-list").innerHTML = rows.length
       ? rows.map(nyRow).join("")
@@ -588,7 +623,15 @@
   // щоб два адміни одночасно не видали однаковий номер). Зняти позначку — номер лишається за учасником.
   async function nySetPaid(id, paid) {
     const ref = nyCol().doc(id);
-    if (!paid) return ref.update({ paid: false, paidAt: null, ...nyStamp() });
+    const pub = nyRunners().doc(id);
+    if (!paid) {
+      const r = nyRegs.find((x) => x.id === id) || {};
+      const b = db.batch();
+      b.update(ref, { paid: false, paidAt: null, ...nyStamp() });
+      b.set(pub, nyPublic({ ...r, paid: false }));
+      await b.commit();
+      return null;
+    }
     let bib = null;
     await db.runTransaction(async (tx) => {
       const meta = await tx.get(nyMeta());
@@ -605,6 +648,7 @@
         upd.bib = bib;
       }
       tx.update(ref, upd);
+      tx.set(pub, nyPublic({ ...r, paid: true }));
     });
     return bib;
   }
@@ -655,7 +699,10 @@
         toast("✓ Нотатку збережено");
       } else {
         if (!window.confirm(`Видалити заявку «${r.name}, ${r.dist} км»? Цю дію не можна скасувати.`)) return;
-        await nyCol().doc(r.id).delete();
+        const b = db.batch();
+        b.delete(nyRunners().doc(r.id));
+        b.delete(nyCol().doc(r.id));
+        await b.commit();
         toast("Заявку видалено");
       }
       await loadNy();

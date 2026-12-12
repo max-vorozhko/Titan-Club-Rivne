@@ -814,3 +814,19 @@ body:not(.in-mode):not(.is-home) .topbar__title { display: block; }
 .ny-timer__row div { flex: 1; max-width: 84px; background: rgba(255,255,255,.08); border-radius: 10px; padding: 8px 2px 6px; }
 .ny-timer__row b { display: block; font: 700 32px/1 var(--font-display); font-variant-numeric: tabular-nums; color: #FFC21A; }
 .ny-timer__row span { display: block; margin-top: 4px; font-size: 12px; color: rgba(255,255,255,.75); }
+
+/* Новорічний забіг: організатор і партнер, онлайн, список учасників */
+.ny-partner { gap: 34px; align-items: flex-end; flex-shrink: 0; }
+.ny-partner > div { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.ny-partner > div:first-child img { height: 52px; }
+.ny-online { background: rgba(47,127,208,.08); border-radius: 12px; padding: 10px 12px; }
+.ny-runners { margin-top: 22px; flex-shrink: 0; }
+.ny-runners__n { font-weight: 600; color: var(--muted); }
+.ny-runners__cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px; }
+.ny-runners__col h4 { margin: 0 0 6px; font: 700 16px var(--font-display); color: #F85A0A; }
+.ny-runners__col--10 h4 { color: #2F7FD0; }
+.ny-runners__col ol { margin: 0; padding-left: 22px; }
+.ny-runners__col li { padding: 4px 0; border-bottom: 1px solid rgba(51,51,58,.08); line-height: 1.3; font-size: 14px; overflow-wrap: anywhere; }
+.ny-runners__col li span { white-space: nowrap; margin-left: 4px; }
+.ny-runners__empty { color: var(--muted); font-size: 14px; margin: 0; }
+@media (max-width: 360px) { .ny-runners__cols { grid-template-columns: 1fr; } }
