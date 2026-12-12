@@ -286,8 +286,8 @@
 
   // ---------- Поділитися ----------
 
-  const SITE = (cfg.shareUrl || location.href.split("#")[0]).replace(/#.*$/, "");
-  const EVENT_URL = SITE + "#newyear";
+  const SITE = (cfg.shareUrl || location.href.split("#")[0].split("?")[0]).replace(/[?#].*$/, "");
+  const EVENT_URL = SITE + "?go=newyear";
   const shareText = () =>
     `Новорічний забіг Titan Club Rivne: 1 січня ${NY.year} біжимо ${NY.year % 100} км (або 10 км) і починаємо рік правильно 🏃‍♂️🎄 Реєстрація:`;
 
@@ -555,13 +555,18 @@
   // Статус на картці головної: тихо підвантажуємо заявки, якщо Firebase увімкнено і картку видно
   if (cfg.firebase && Date.now() < SHOW_UNTIL) loadMine().then(renderHome, () => {});
 
-  // Посилання «…#newyear» з «Поділитися забігом» одразу відкриває сторінку забігу
-  if (location.hash === "#newyear" && Date.now() < SHOW_UNTIL) {
-    window.addEventListener("load", () => {
-      const b = document.querySelector('.tabs__btn[data-tab="newyear"]');
-      if (b) setTimeout(() => b.click(), 0);
-    });
+  // Посилання на сторінку забігу: «…?go=newyear» (надійніше для Instagram і месенджерів, які губять «#…»)
+  // і старе «…#newyear» (QR-коди, афіші). Відкриваємо одразу після розбору сторінки, не чекаючи картинок і Firebase:
+  // у вбудованому браузері Instagram подія load приходить дуже пізно, і людина бачила головну.
+  const wantsNy = () => location.hash === "#newyear" || /[?&]go=newyear(&|$)/.test(location.search);
+  function openFromLink() {
+    if (!wantsNy() || Date.now() > SHOW_UNTIL) return;
+    const b = document.querySelector('.tabs__btn[data-tab="newyear"]');
+    if (b && !b.classList.contains("is-active")) b.click();
   }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(openFromLink, 0));
+  else setTimeout(openFromLink, 0);
+  window.addEventListener("hashchange", openFromLink);
 
   window.NewYear = { open, config: NY, storyImage };
 })();
