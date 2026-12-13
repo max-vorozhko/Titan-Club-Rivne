@@ -122,3 +122,4 @@ body.admin-page { display: block; min-height: 100%; }
 .ny-reg__acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 10px; font-size: 14px; }
 .ny-reg__check { display: flex; align-items: center; gap: 6px; font-weight: 700; min-height: 44px; cursor: pointer; }
 .ny-reg__check input { width: 20px; height: 20px; accent-color: var(--brand); }
+.ny-reg__online { color: #2F7FD0; font-weight: 700; }

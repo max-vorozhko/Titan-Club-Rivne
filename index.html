@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@200;400;500;600;700;800;900&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
   <!-- ?v=N: збільшуйте при кожному релізі, щоб браузери не брали старі файли з кешу -->
-  <link rel="stylesheet" href="css/style.css?v=59">
+  <link rel="stylesheet" href="css/style.css?v=60">
 </head>
 <body class="is-home">
   <header class="topbar">
@@ -561,19 +561,31 @@
             <label class="ny-opt"><input type="radio" name="ny-pkg" value="medal" id="ny-pkg-medal" checked><span><b>З медаллю · 500 грн</b><small>до 22 грудня</small></span></label>
             <label class="ny-opt"><input type="radio" name="ny-pkg" value="base" id="ny-pkg-base"><span><b>Без медалі · 250 грн</b><small>до 31 грудня</small></span></label>
           </fieldset>
+          <label class="ny-agree ny-online"><input type="checkbox" id="ny-online"><span><b>Біжу онлайн</b> — у своєму місті. Медаль надішлемо Новою поштою (лише пакет з медаллю).</span></label>
+          <label class="ny-field" id="ny-post-field" hidden>Нова пошта: місто й номер відділення<input id="ny-post" class="ny-input" maxlength="120" placeholder="Рівне, відділення №12"></label>
           <label class="ny-field">Прізвище та ім'я<input id="ny-name" class="ny-input" maxlength="60" autocomplete="name" required></label>
           <label class="ny-field">Телефон<input id="ny-phone" class="ny-input" type="tel" inputmode="tel" maxlength="20" value="+380 " placeholder="+380 67 123 45 67" autocomplete="tel" required></label>
           <label class="ny-field">Дата народження<input id="ny-birth" class="ny-input" type="date" min="1930-01-01" max="2015-12-31" required></label>
           <label class="ny-field">Контакт на випадок екстреної ситуації<input id="ny-sos" class="ny-input" maxlength="80" placeholder="Ім'я та телефон" required></label>
           <label class="ny-field">Instagram або Telegram <small>(за бажанням)</small><input id="ny-social" class="ny-input" maxlength="60" placeholder="@нік"></label>
-          <label class="ny-agree"><input type="checkbox" id="ny-agree"><span>Я самостійно відповідаю за стан свого здоров'я і погоджуюся з правилами забігу.</span></label>
+          <label class="ny-agree"><input type="checkbox" id="ny-agree"><span>Я самостійно відповідаю за стан свого здоров'я і погоджуюся з правилами забігу. Моє ім'я з'явиться в публічному списку учасників.</span></label>
           <div class="ny-total"><span>До оплати</span><b id="ny-total">500 грн</b></div>
           <button class="btn btn--primary btn--wide" id="ny-submit" type="submit">Зареєструватися</button>
           <p class="ny-status" id="ny-status" role="status"></p>
           <p class="muted ny-small">Після заявки оплати внесок на банку Monobank з коментарем — його покажемо тут. Статус оплати й стартовий номер з'являться в «Моїх заявках».</p>
         </form>
 
-        <div class="ny-partner"><span>Партнер</span><img src="assets/rankova-studio.png" alt="Rankova Studio"></div>
+        <div class="ny-runners" id="ny-runners-box" hidden>
+          <h3 class="ny__h">Хто біжить <span class="ny-runners__n" id="ny-runners-n"></span></h3>
+          <p class="muted ny-small">🏅 — з медаллю · 🌐 — онлайн · ✅ — оплачено</p>
+          <div class="ny-runners__cols" id="ny-runners"></div>
+          <p class="ny-status" id="ny-runners-status" role="status"></p>
+        </div>
+
+        <div class="ny-partner">
+          <div><span>Організатор</span><img src="assets/logo-np.png" alt="Titan Club Rivne"></div>
+          <div><span>Партнер</span><img src="assets/rankova-studio.png" alt="Rankova Studio"></div>
+        </div>
       </div>
     </section>
 
@@ -749,30 +761,30 @@
     <button class="bnav__btn" data-nav="profile" type="button"><i>👤</i>Профіль</button>
   </nav>
 
-  <script src="js/config.js?v=59"></script>
-  <script src="js/kyiv.js?v=59"></script>
-  <script src="js/analytics.js?v=59"></script>
-  <script src="js/errors.js?v=59"></script>
-  <script src="js/leaderboard.js?v=59"></script>
-  <script src="js/share.js?v=59"></script>
-  <script src="js/avatar.js?v=59"></script>
-  <script src="js/profile.js?v=59"></script>
-  <script src="js/rewards.js?v=59"></script>
-  <script src="js/game.js?v=59"></script>
-  <script src="js/app.js?v=59"></script>
-  <script src="js/sunday.js?v=59"></script>
-  <script src="js/sunday-ui.js?v=59"></script>
-  <script src="js/trail.js?v=59"></script>
-  <script src="js/trail-ui.js?v=59"></script>
-  <script src="js/draw.js?v=59"></script>
-  <script src="js/profile-ui.js?v=59"></script>
-  <script src="js/account.js?v=59"></script>
-  <script src="js/yearkm.js?v=59"></script>
-  <script src="js/photo.js?v=59"></script>
-  <script src="js/club.js?v=59"></script>
-  <script src="js/club-ui.js?v=59"></script>
-  <script src="js/pwa.js?v=59"></script>
-  <script src="js/newyear.js?v=59"></script>
-  <script src="js/today.js?v=59"></script>
+  <script src="js/config.js?v=60"></script>
+  <script src="js/kyiv.js?v=60"></script>
+  <script src="js/analytics.js?v=60"></script>
+  <script src="js/errors.js?v=60"></script>
+  <script src="js/leaderboard.js?v=60"></script>
+  <script src="js/share.js?v=60"></script>
+  <script src="js/avatar.js?v=60"></script>
+  <script src="js/profile.js?v=60"></script>
+  <script src="js/rewards.js?v=60"></script>
+  <script src="js/game.js?v=60"></script>
+  <script src="js/app.js?v=60"></script>
+  <script src="js/sunday.js?v=60"></script>
+  <script src="js/sunday-ui.js?v=60"></script>
+  <script src="js/trail.js?v=60"></script>
+  <script src="js/trail-ui.js?v=60"></script>
+  <script src="js/draw.js?v=60"></script>
+  <script src="js/profile-ui.js?v=60"></script>
+  <script src="js/account.js?v=60"></script>
+  <script src="js/yearkm.js?v=60"></script>
+  <script src="js/photo.js?v=60"></script>
+  <script src="js/club.js?v=60"></script>
+  <script src="js/club-ui.js?v=60"></script>
+  <script src="js/pwa.js?v=60"></script>
+  <script src="js/newyear.js?v=60"></script>
+  <script src="js/today.js?v=60"></script>
 </body>
 </html>

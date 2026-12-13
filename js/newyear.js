@@ -31,14 +31,15 @@
   const medalOpen = () => Date.now() < MEDAL_UNTIL;
   const regOpen = () => Date.now() < REG_UNTIL;
   const bibText = (n) => (n < 100 ? String(n).padStart(3, "0") : String(n));
-  const payComment = (r) => `${r.name}, ${r.dist} км, ${PKG[r.pkg]}`;
+  const payComment = (r) => `${r.name}, ${r.dist} км, ${PKG[r.pkg]}${r.online ? ", онлайн" : ""}`;
 
   let mine = []; // мої заявки з цього пристрою
   let loaded = false;
 
   async function col() {
     const { db, uid } = await Leaderboard.connect();
-    return { regs: db.collection("nyRun").doc(String(NY.year)).collection("regs"), uid };
+    const year = db.collection("nyRun").doc(String(NY.year));
+    return { regs: year.collection("regs"), runners: year.collection("runners"), db, uid };
   }
 
   async function loadMine() {
@@ -100,7 +101,8 @@
     const kit = r.kit ? `<p class="ny-mine__kit">🎒 Стартовий пакет видано</p>` : "";
     return `<li class="ny-mine__item ny-mine__item--${r.dist}">
       <div class="ny-mine__top"><b>${escapeHtml(r.name)}</b>${bib}</div>
-      <div class="ny-mine__meta">${r.dist} км · ${PKG[r.pkg]} · ${state}</div>
+      <div class="ny-mine__meta">${r.dist} км${r.online ? " · 🌐 онлайн" : ""} · ${PKG[r.pkg]} · ${state}</div>
+      ${r.online && r.post ? `<p class="ny-mine__kit">📦 Медаль: Нова пошта, ${escapeHtml(r.post)}</p>` : ""}
       ${kit}${r.paid ? "" : payBlock(r)}
       <button class="link ny-mine__story" data-ny-story="${escapeHtml(r.id)}" type="button">📸 Картинка для сторіс</button>
       ${r.paid ? "" : `<button class="link ny-mine__cancel" data-ny-cancel="${escapeHtml(r.id)}" type="button">Скасувати заявку</button>`}
@@ -124,6 +126,13 @@
     const medal = $("ny-pkg-medal");
     medal.disabled = !medalOpen();
     if (!medalOpen() && medal.checked) $("ny-pkg-base").checked = true;
+    // Онлайн — лише з медаллю (її надсилаємо поштою), тож після 22 грудня онлайн недоступний
+    const online = $("ny-online");
+    online.disabled = !medalOpen();
+    if (online.disabled) online.checked = false;
+    if (online.checked) medal.checked = true;
+    $("ny-pkg-base").disabled = online.checked;
+    $("ny-post-field").hidden = !online.checked;
     const pkg = document.querySelector('input[name="ny-pkg"]:checked');
     const dist = document.querySelector('input[name="ny-dist"]:checked');
     $("ny-total").textContent = pkg ? `${PRICE[pkg.value]} грн` : "—";
@@ -158,9 +167,13 @@
     if (!dist) return { error: "Обери дистанцію" };
     if (!pkg) return { error: "Обери пакет" };
     if (r.sos.length < 3) return { error: "Вкажи контакт на випадок екстреної ситуації", field: "ny-sos" };
+    const online = $("ny-online").checked;
+    const post = v("ny-post");
+    if (online && pkg.value !== "medal") return { error: "Онлайн-участь — лише з медаллю" };
+    if (online && post.length < 5) return { error: "Вкажи місто й відділення Нової пошти для медалі", field: "ny-post" };
     if (!$("ny-agree").checked) return { error: "Потрібна згода з правилами забігу", field: "ny-agree" };
     if (pkg.value === "medal" && !medalOpen()) return { error: "Реєстрація з медаллю вже закрита" };
-    return { reg: { ...r, dist: dist.value, pkg: pkg.value } };
+    return { reg: { ...r, dist: dist.value, pkg: pkg.value, online, post } };
   }
 
   async function submit(e) {
@@ -175,10 +188,19 @@
     btn.disabled = true;
     say("Надсилаю…");
     try {
-      const { regs, uid } = await col();
+      const { regs, runners, db, uid } = await col();
       const doc = { uid, name: reg.name, phone: reg.phone, birth: reg.birth, sos: reg.sos, dist: reg.dist, pkg: reg.pkg, agree: true, createdAt: firebase.firestore.FieldValue.serverTimestamp() };
       if (reg.social) doc.social = reg.social;
-      const ref = await regs.add(doc);
+      if (reg.online) {
+        doc.online = true;
+        doc.post = reg.post;
+      }
+      // Заявка (приватна) і картка в публічному списку «Хто біжить» (лише ім'я, дистанція, пакет) — одним записом
+      const ref = regs.doc();
+      const batch = db.batch();
+      batch.set(ref, doc);
+      batch.set(runners.doc(ref.id), publicOf(doc, false));
+      await batch.commit();
       mine.push({ ...doc, id: ref.id, createdAt: null });
       $("ny-form").reset();
       formOpen = false;
@@ -186,6 +208,7 @@
       renderMine();
       renderHome();
       syncPkg();
+      loadRunners();
       if (window.Analytics && Analytics.event) Analytics.event(`ny-reg-${reg.dist}-${reg.pkg}`);
       showStory(mine[mine.length - 1], true);
     } catch (err) {
@@ -199,11 +222,15 @@
     const r = mine.find((x) => x.id === id);
     if (!r || !window.confirm(`Скасувати заявку «${r.name}, ${r.dist} км»?`)) return;
     try {
-      const { regs } = await col();
-      await regs.doc(id).delete();
+      const { regs, runners, db } = await col();
+      const batch = db.batch();
+      batch.delete(runners.doc(id));
+      batch.delete(regs.doc(id));
+      await batch.commit();
       mine = mine.filter((x) => x.id !== id);
       renderMine();
       renderHome();
+      loadRunners();
     } catch (err) {
       sayMine(`Не вдалося скасувати. Якщо заявку вже оплачено, напиши організатору ${NY.contact}.`, true);
     }
@@ -224,6 +251,7 @@
     renderFacts();
     syncPkg();
     renderMine();
+    loadRunners();
     if (!cfg.firebase) {
       $("ny-form").hidden = true;
       $("ny-offline").hidden = false;
@@ -235,6 +263,48 @@
       renderHome();
     } catch (err) {
       if (!loaded) sayMine("Не вдалося завантажити твої заявки. Перевір інтернет.", true);
+    }
+  }
+
+  // ---------- Публічний список «Хто біжить» ----------
+  // nyRun/{рік}/runners/{id заявки}: лише ім'я, дистанція, пакет, онлайн, оплата. Телефон, дата народження й
+  // екстрений контакт лишаються в приватній заявці regs/{id}.
+  function publicOf(r, paid) {
+    const p = { name: r.name, dist: r.dist, pkg: r.pkg, online: !!r.online, paid: !!paid };
+    p.createdAt = r.createdAt || firebase.firestore.FieldValue.serverTimestamp();
+    return p;
+  }
+
+  function runnerLi(r) {
+    const marks = `${r.pkg === "medal" ? "🏅" : ""}${r.online ? "🌐" : ""}${r.paid ? "✅" : ""}`;
+    return `<li>${escapeHtml(r.name)}${marks ? `<span>${marks}</span>` : ""}</li>`;
+  }
+
+  function renderRunners(list) {
+    $("ny-runners-box").hidden = false;
+    $("ny-runners-n").textContent = list.length ? `· ${list.length}` : "";
+    const col = (d) => {
+      const rs = list.filter((r) => r.dist === d);
+      const body = rs.length ? `<ol>${rs.map(runnerLi).join("")}</ol>` : `<p class="ny-runners__empty">Поки нікого — будь першим!</p>`;
+      return `<div class="ny-runners__col ny-runners__col--${d}"><h4>${d} км · ${rs.length}</h4>${body}</div>`;
+    };
+    $("ny-runners").innerHTML = col("27") + col("10");
+  }
+
+  async function loadRunners() {
+    if (!cfg.firebase) return;
+    try {
+      const { runners } = await col();
+      const snap = await runners.get();
+      const list = snap.docs
+        .map((d) => d.data())
+        .filter((r) => r && r.name)
+        .sort((a, b) => (a.createdAt && b.createdAt ? a.createdAt.toMillis() - b.createdAt.toMillis() : 0));
+      renderRunners(list);
+      sayIn("ny-runners-status")("");
+    } catch (err) {
+      if ($("ny-runners-box").hidden) return;
+      sayIn("ny-runners-status")("Не вдалося оновити список учасників.", true);
     }
   }
 
@@ -523,6 +593,7 @@
   });
   $("ny-form").addEventListener("submit", submit);
   $("ny-share").addEventListener("click", shareEvent);
+  $("ny-online").addEventListener("change", syncPkg);
   $("ny-story-share").addEventListener("click", shareStory);
   $("ny-story-save").addEventListener("click", () => story && saveStory());
   if (/; wv\)/.test(navigator.userAgent)) $("ny-story-wv").hidden = false;
