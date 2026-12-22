@@ -12,6 +12,50 @@
 
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+    keepFresh();
+  }
+
+  // Свіжа версія. iPhone не перезавантажує додаток з іконки, коли його повертають із фону, а без інтернету
+  // на старті сервіс-воркер віддає збережену копію — тож люди могли тижнями бачити стару версію.
+  // Тому при старті й щоразу, коли додаток знову на екрані, звіряємо номер версії сторінки (?v=N у цьому скрипті)
+  // з номером у свіжому sw.js (CACHE = "titan-run-vN"). Якщо на сайті новіша — оновлюємо сервіс-воркер
+  // і перезавантажуємо сторінку (не частіше разу на хвилину й лише раз на кожну нову версію).
+  function keepFresh() {
+    const me = document.querySelector('script[src*="js/pwa.js"]');
+    const mine = me && /[?&]v=(\d+)/.exec(me.getAttribute("src"));
+    if (!mine) return;
+    const RELOADED = "titan.fresh.reloaded";
+    let lastCheck = 0;
+    function check() {
+      if (Date.now() - lastCheck < 60000 || !navigator.onLine) return;
+      lastCheck = Date.now();
+      fetch("sw.js?fresh=" + Date.now(), { cache: "no-store" })
+        .then((r) => (r.ok ? r.text() : ""))
+        .then((txt) => {
+          const live = /titan-run-v(\d+)/.exec(txt);
+          if (!live || +live[1] <= +mine[1]) return;
+          let done = "";
+          try {
+            done = sessionStorage.getItem(RELOADED) || "";
+          } catch (e) {}
+          if (done === live[1]) return; // уже пробували — не крутимо перезавантаження по колу
+          try {
+            sessionStorage.setItem(RELOADED, live[1]);
+          } catch (e) {}
+          event("pwa-refresh", "Оновлення до нової версії");
+          const reload = () => location.reload();
+          navigator.serviceWorker
+            .getRegistration()
+            .then((reg) => (reg ? reg.update() : null))
+            .then(reload, reload);
+        })
+        .catch(() => {});
+    }
+    window.addEventListener("load", check);
+    window.addEventListener("online", check);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") check();
+    });
   }
 
   if (standalone) {
