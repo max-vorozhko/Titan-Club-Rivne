@@ -655,7 +655,7 @@
     const M = S ? 64 : 56;
 
     if (styleId === "ny") {
-      const pan = (x, y, cw, ch) => cover(g, photo, x, y, cw, ch, state.fx, state.fy, state.zoom / 100);
+      const pan = (ctx, x, y, cw, ch) => cover(ctx, photo, x, y, cw, ch, state.fx, state.fy, state.zoom / 100);
       NYPhoto.draw(g, { w, h, fmt, photo, dist: state.dist, cover: pan });
       return cv;
     }
