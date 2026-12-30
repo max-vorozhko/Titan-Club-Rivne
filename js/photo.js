@@ -16,8 +16,9 @@
     { id: "route", name: "Маршрут" },
     { id: "frame", name: "Рамка" },
   ];
+  if (window.NYPhoto) STYLES.unshift(NYPhoto.style);
 
-  const state = { photo: null, shot: null, route: null, style: "classic", fmt: "post", fx: 50, fy: 20, zoom: 100 };
+  const state = { photo: null, shot: null, route: null, style: window.NYPhoto && NYPhoto.isSeason() ? "ny" : "classic", fmt: "post", fx: 50, fy: 20, zoom: 100 };
 
   const logoWhite = new Image();
   logoWhite.src = "assets/logo-white.png";
@@ -653,6 +654,11 @@
     const S = fmt === "story";
     const M = S ? 64 : 56;
 
+    if (styleId === "ny") {
+      NYPhoto.draw(g, { w, h, S, M, fmt, v, photo, T, linear, paintPhoto });
+      return cv;
+    }
+
     if (styleId === "frame") {
       // Світла рамка: фото у тонкому полі, цифри друкарськими літерами на кремовій підкладці
       const cream = "#efece6";
@@ -779,7 +785,7 @@
 
   async function fontsReady() {
     try {
-      await Promise.all([200, 400, 500, 600, 700].map((wt) => document.fonts.load(`${wt} 40px Montserrat`)));
+      await Promise.all([200, 400, 500, 600, 700].map((wt) => document.fonts.load(`${wt} 40px Montserrat`)).concat(document.fonts.load("700 40px Oswald", "КМ27")));
     } catch (e) {}
   }
 
@@ -949,6 +955,7 @@
   redraw();
   logoWhite.addEventListener("load", redraw);
   logoColor.addEventListener("load", redraw);
+  if (window.NYPhoto) NYPhoto.images.forEach((i) => i.addEventListener("load", redraw));
   document.querySelectorAll(".tabs__btn").forEach((b) =>
     b.addEventListener("click", () => {
       if (b.dataset.tab === "photo") redraw();
