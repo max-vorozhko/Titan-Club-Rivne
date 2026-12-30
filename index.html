@@ -377,7 +377,8 @@
     <section id="tab-photo" class="tab">
       <div class="panel photo">
         <h2>Фото з пробіжки</h2>
-        <p class="muted small-left">Зроби гарний пост із колективного фото: додай свій маршрут зі Strava, цифри, обери стиль і поділись в Instagram. Усе відбувається на твоєму телефоні, фото нікуди не завантажується.</p>
+        <p class="muted small-left" id="ph-intro-ny" hidden>Обери своє фото, і воно одразу стане в рамку новорічного забігу. Збережи картинку або поділись в Instagram. Фото нікуди не завантажується.</p>
+        <p class="muted small-left" id="ph-intro">Зроби гарний пост із колективного фото: додай свій маршрут зі Strava, цифри, обери стиль і поділись в Instagram. Усе відбувається на твоєму телефоні, фото нікуди не завантажується.</p>
 
         <div class="ph-step">
           <b>1. Фото з пробіжки</b>
@@ -385,7 +386,7 @@
           <p class="ph-status" id="ph-photo-status" hidden></p>
         </div>
 
-        <div class="ph-step">
+        <div class="ph-step" id="ph-step-shot">
           <b>2. Скріншот зі Strava чи годинника <small>(необов'язково)</small></b>
           <p class="muted small-left">Я виділю зі скріншота контур твого маршруту й <b>зчитаю цифри</b> (км, час, темп). Перевір їх нижче.</p>
           <label class="btn btn--small ph-file">🗺️ Обрати скріншот<input type="file" id="ph-shot" accept="image/*" hidden></label>
@@ -393,7 +394,7 @@
           <div class="ph-pick" id="ph-pick" hidden><canvas id="ph-pick-canvas"></canvas></div>
         </div>
 
-        <div class="ph-step">
+        <div class="ph-step" id="ph-step-nums">
           <b>3. Цифри</b>
           <div class="ph-fields">
             <label>Км<input class="lb-form__input" id="ph-km" inputmode="decimal" placeholder="напр. 10,5" autocomplete="off"></label>
@@ -408,10 +409,14 @@
         </div>
 
         <div class="ph-step">
-          <b>4. Формат і стиль</b>
+          <b><span id="ph-step-style">4</span>. Формат і стиль</b>
           <div class="ph-format" id="ph-format">
             <button type="button" class="is-active" data-fmt="post">Пост <small>4:5</small></button>
             <button type="button" data-fmt="story">Сторіс <small>9:16</small></button>
+          </div>
+          <div class="ph-format" id="ph-dist" hidden>
+            <button type="button" class="is-active" data-dist="27">27 км</button>
+            <button type="button" data-dist="10">10 км</button>
           </div>
           <div class="ph-presets" id="ph-presets"></div>
         </div>

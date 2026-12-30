@@ -18,7 +18,7 @@
   ];
   if (window.NYPhoto) STYLES.unshift(NYPhoto.style);
 
-  const state = { photo: null, shot: null, route: null, style: window.NYPhoto && NYPhoto.isSeason() ? "ny" : "classic", fmt: "post", fx: 50, fy: 20, zoom: 100 };
+  const state = { photo: null, shot: null, route: null, style: window.NYPhoto && NYPhoto.isSeason() ? "ny" : "classic", fmt: "post", fx: 50, fy: 20, zoom: 100, dist: 27 };
 
   const logoWhite = new Image();
   logoWhite.src = "assets/logo-white.png";
@@ -655,7 +655,8 @@
     const M = S ? 64 : 56;
 
     if (styleId === "ny") {
-      NYPhoto.draw(g, { w, h, S, M, fmt, v, photo, T, linear, paintPhoto });
+      const pan = (x, y, cw, ch) => cover(g, photo, x, y, cw, ch, state.fx, state.fy, state.zoom / 100);
+      NYPhoto.draw(g, { w, h, fmt, photo, dist: state.dist, cover: pan });
       return cv;
     }
 
@@ -776,6 +777,15 @@
     ).join("");
   }
 
+  // Новорічному шаблону досить фото й дистанції: скріншот і цифри ховаємо
+  function syncSteps() {
+    const ny = state.style === "ny";
+    $("ph-step-shot").hidden = $("ph-step-nums").hidden = ny;
+    $("ph-intro").hidden = ny;
+    $("ph-dist").hidden = $("ph-intro-ny").hidden = !ny;
+    $("ph-step-style").textContent = ny ? "2" : "4";
+  }
+
   function setStatus(id, text, bad) {
     const el = $(id);
     el.textContent = text || "";
@@ -885,6 +895,7 @@
     const b = e.target.closest("[data-preset]");
     if (!b || b.tagName === "CANVAS") return;
     state.style = b.dataset.preset;
+    syncSteps();
     $("ph-presets").querySelectorAll(".ph-preset").forEach((x) => x.classList.toggle("is-active", x === b));
     drawMain();
   });
@@ -894,6 +905,15 @@
     if (!b) return;
     state.fmt = b.dataset.fmt;
     $("ph-format").querySelectorAll("[data-fmt]").forEach((x) => x.classList.toggle("is-active", x === b));
+    drawMain();
+    drawThumbs();
+  });
+
+  $("ph-dist").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-dist]");
+    if (!b) return;
+    state.dist = Number(b.dataset.dist);
+    $("ph-dist").querySelectorAll("[data-dist]").forEach((x) => x.classList.toggle("is-active", x === b));
     drawMain();
     drawThumbs();
   });
@@ -948,7 +968,9 @@
   if (/; wv\)/.test(navigator.userAgent)) $("ph-wv").hidden = false;
 
   buildPresetPicker();
+  syncSteps();
   const redraw = () => fontsReady().then(() => {
+    if (window.NYPhoto) NYPhoto.reset();
     drawMain();
     drawThumbs();
   });
