@@ -75,9 +75,9 @@
   // ---------- Екран забігу ----------
 
   function renderFacts() {
-    const time = NY.start ? `старт о ${NY.start}` : "час старту уточнимо";
-    const gather = NY.gather ? ` · збір о ${NY.gather}` : "";
-    $("ny-when").textContent = `${NY.date}, ${time}${gather}`;
+    const both = NY.start && NY.start10;
+    const time = both ? `старт 27 км о ${NY.start}, 10 км о ${NY.start10}` : NY.start ? `старт о ${NY.start}` : "час старту уточнимо";
+    $("ny-when").textContent = `${NY.date}: ${time}`;
     $("ny-where").textContent = NY.place;
     $("ny-medal-until").hidden = !medalOpen();
     $("ny-medal-closed").hidden = medalOpen();
@@ -526,7 +526,8 @@
     g.fillRect(0, H - 240, W, 240);
     g.fillStyle = "#ffffff";
     g.font = "700 50px Oswald, sans-serif";
-    const when = NY.start ? `1 СІЧНЯ ${NY.year} · ${NY.start}` : `1 СІЧНЯ ${NY.year}`;
+    const start = Number(r.dist) === 10 && NY.start10 ? NY.start10 : NY.start;
+    const when = start ? `1 СІЧНЯ ${NY.year} · ${start}` : `1 СІЧНЯ ${NY.year}`;
     g.fillText(`${when} · RANKOVA STUDIO`, W / 2, H - 165);
     g.font = "600 34px Montserrat, sans-serif";
     g.fillText("Біжи з нами 👉 реєстрація в застосунку Titan Run", W / 2, H - 100);
