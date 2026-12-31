@@ -80,7 +80,8 @@
     $("ny-when").textContent = `${NY.date}: ${time}`;
     $("ny-where").textContent = NY.place;
     $("ny-medal-until").hidden = !medalOpen();
-    $("ny-medal-closed").hidden = medalOpen();
+    $("ny-medal-closed").hidden = medalOpen() || !regOpen();
+    $("ny-open").hidden = !regOpen() || !cfg.firebase;
   }
 
   function payBlock(r) {
@@ -593,6 +594,11 @@
     if (e.detail === "newyear") open();
   });
   $("ny-form").addEventListener("submit", submit);
+  // Кнопка вгорі сторінки веде до форми (вона внизу, під описом)
+  $("ny-open-go").addEventListener("click", () => {
+    if ($("ny-form").hidden && !$("ny-add").hidden) $("ny-add").click();
+    $("ny-form").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
   $("ny-share").addEventListener("click", shareEvent);
   $("ny-online").addEventListener("change", syncPkg);
   $("ny-story-share").addEventListener("click", shareStory);

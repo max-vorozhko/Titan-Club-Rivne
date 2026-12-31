@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@200;400;500;600;700;800;900&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
   <!-- ?v=N: збільшуйте при кожному релізі, щоб браузери не брали старі файли з кешу -->
-  <link rel="stylesheet" href="css/style.css?v=63">
+  <link rel="stylesheet" href="css/style.css?v=64">
 </head>
 <body class="is-home">
   <header class="topbar">
@@ -494,6 +494,10 @@
           <li><span aria-hidden="true">📍</span><span id="ny-where">Rankova Studio, вул. Петра Могили, 28, Рівне</span></li>
           <li><span aria-hidden="true">🏁</span><span>10 км стартує пізніше, щоб усі фінішували разом. На фініші: кава, смаколики й святковий торт</span></li>
         </ul>
+        <div class="ny-open" id="ny-open" hidden>
+          <p><b>Реєстрація відкрита</b> до кінця дня 31 грудня. Без медалі, 250 грн.</p>
+          <button class="btn btn--primary btn--wide" id="ny-open-go" type="button">Зареєструватися</button>
+        </div>
         <button class="btn btn--ghost btn--wide ny-share" id="ny-share" type="button">📤 Поділитися забігом</button>
         <p class="ny-status" id="ny-share-status" role="status"></p>
 
@@ -527,8 +531,8 @@
         <div class="ny-medal">
           <img src="assets/newyear-2027-medal.jpg" alt="Медаль фінішера у формі блина для штанги" class="ny-medal__img">
           <div>
-            <p><b>З медаллю — 500 грн.</b> Фірмова новорічна медаль у формі блина для штанги, гідратація на трасі, кава й торт на фініші. <span id="ny-medal-until">Реєстрація з медаллю — до 22 грудня включно.</span><span id="ny-medal-closed" hidden>Реєстрацію з медаллю закрито 22 грудня.</span></p>
-            <p class="muted ny-small">Медалі виготовляємо під точну кількість учасників, тому після 22 грудня — лише без медалі.</p>
+            <p><b>З медаллю — 500 грн.</b> Фірмова новорічна медаль у формі блина для штанги, гідратація на трасі, кава й торт на фініші. <span id="ny-medal-until">Реєстрація з медаллю — до 22 грудня включно.</span><span id="ny-medal-closed" hidden>Цей пакет уже недоступний, але зареєструватися без медалі ще можна.</span></p>
+            <p class="muted ny-small">Медалі виготовляли під точну кількість учасників, заявки приймали до 22 грудня.</p>
             <p><b>Без медалі — 250 грн.</b> Гідратація на трасі, кава й торт на фініші. До 31 грудня.</p>
           </div>
         </div>
@@ -773,30 +777,30 @@
     <button class="bnav__btn" data-nav="profile" type="button"><i>👤</i>Профіль</button>
   </nav>
 
-  <script src="js/config.js?v=63"></script>
-  <script src="js/kyiv.js?v=63"></script>
-  <script src="js/analytics.js?v=63"></script>
-  <script src="js/errors.js?v=63"></script>
-  <script src="js/leaderboard.js?v=63"></script>
-  <script src="js/share.js?v=63"></script>
-  <script src="js/avatar.js?v=63"></script>
-  <script src="js/profile.js?v=63"></script>
-  <script src="js/rewards.js?v=63"></script>
-  <script src="js/game.js?v=63"></script>
-  <script src="js/app.js?v=63"></script>
-  <script src="js/sunday.js?v=63"></script>
-  <script src="js/sunday-ui.js?v=63"></script>
-  <script src="js/trail.js?v=63"></script>
-  <script src="js/trail-ui.js?v=63"></script>
-  <script src="js/draw.js?v=63"></script>
-  <script src="js/profile-ui.js?v=63"></script>
-  <script src="js/account.js?v=63"></script>
-  <script src="js/yearkm.js?v=63"></script>
-  <script src="js/photo.js?v=63"></script>
-  <script src="js/club.js?v=63"></script>
-  <script src="js/club-ui.js?v=63"></script>
-  <script src="js/pwa.js?v=63"></script>
-  <script src="js/newyear.js?v=63"></script>
-  <script src="js/today.js?v=63"></script>
+  <script src="js/config.js?v=64"></script>
+  <script src="js/kyiv.js?v=64"></script>
+  <script src="js/analytics.js?v=64"></script>
+  <script src="js/errors.js?v=64"></script>
+  <script src="js/leaderboard.js?v=64"></script>
+  <script src="js/share.js?v=64"></script>
+  <script src="js/avatar.js?v=64"></script>
+  <script src="js/profile.js?v=64"></script>
+  <script src="js/rewards.js?v=64"></script>
+  <script src="js/game.js?v=64"></script>
+  <script src="js/app.js?v=64"></script>
+  <script src="js/sunday.js?v=64"></script>
+  <script src="js/sunday-ui.js?v=64"></script>
+  <script src="js/trail.js?v=64"></script>
+  <script src="js/trail-ui.js?v=64"></script>
+  <script src="js/draw.js?v=64"></script>
+  <script src="js/profile-ui.js?v=64"></script>
+  <script src="js/account.js?v=64"></script>
+  <script src="js/yearkm.js?v=64"></script>
+  <script src="js/photo.js?v=64"></script>
+  <script src="js/club.js?v=64"></script>
+  <script src="js/club-ui.js?v=64"></script>
+  <script src="js/pwa.js?v=64"></script>
+  <script src="js/newyear.js?v=64"></script>
+  <script src="js/today.js?v=64"></script>
 </body>
 </html>
