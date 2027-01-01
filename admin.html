@@ -17,8 +17,8 @@
   <meta name="apple-mobile-web-app-title" content="Titan Адмін">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=63">
-  <link rel="stylesheet" href="css/admin.css?v=63">
+  <link rel="stylesheet" href="css/style.css?v=66">
+  <link rel="stylesheet" href="css/admin.css?v=66">
 </head>
 <body class="admin-page">
   <header class="adm-head">
@@ -63,7 +63,6 @@
         <button class="seg__btn" data-pane="yearkm" type="button"><i>🏃</i>Пробіг</button>
         <button class="seg__btn" data-pane="newyear" type="button"><i>🎄</i>Забіг 1.01</button>
         <button class="seg__btn" data-pane="codes" type="button" hidden id="adm-tab-codes"><i>🎟</i>Промокоди</button>
-        <button class="seg__btn" data-pane="sheet" type="button"><i>⇅</i>Таблиця</button>
       </nav>
 
       <!-- Відвідуваність -->
@@ -96,6 +95,13 @@
             <button class="link adm-danger" id="run-delete" type="button" hidden>Видалити пробіжку</button>
           </div>
           <p class="adm-status" id="run-status"></p>
+        </div>
+
+        <div class="adm-card">
+          <h2>Копія даних</h2>
+          <p class="muted">Відвідуваність сезону вибраної неділі файлом CSV (відкривається в Excel). У файлі справжні імена — не пересилайте стороннім.</p>
+          <button class="btn btn--ghost" id="csv-download" type="button">Завантажити файл</button>
+          <p class="adm-status" id="csv-status"></p>
         </div>
       </section>
 
@@ -174,34 +180,14 @@
         </div>
       </section>
 
-      <!-- Google-таблиця -->
-      <section class="adm-pane" id="pane-sheet" hidden>
-        <div class="adm-card">
-          <h2>Вивантажити в Google-таблицю</h2>
-          <p class="muted">Головні дані — тут, в адмінці. Кнопка перезапише аркуш «<span class="sheet-tab"></span>» актуальною відвідуваністю, а кілометри — на окремий аркуш «Кілометри».</p>
-          <p class="adm-note-pwa" hidden>У встановленій адмінці на iPhone вікно доступу Google до таблиці може не відкритися — тоді зробіть імпорт чи вивантаження з Safari або з комп'ютера.</p>
-          <button class="btn btn--primary" id="sheet-export" type="button">Вивантажити</button>
-          <p class="adm-status" id="sheet-export-status"></p>
-        </div>
-        <div class="adm-card">
-          <h2>Імпорт з Google-таблиці (один раз)</h2>
-          <p class="muted">Переносить атлетів і відмічені неділі з аркуша «<span class="sheet-tab"></span>» в адмінку. Кілометри в таблиці не записані — їх можна внести потім для кожної неділі.</p>
-          <button class="btn btn--ghost" id="sheet-preview" type="button">Перевірити таблицю</button>
-          <div id="sheet-preview-box" hidden>
-            <p id="sheet-preview-text"></p>
-            <button class="btn btn--primary" id="sheet-import" type="button">Імпортувати</button>
-          </div>
-          <p class="adm-status" id="sheet-import-status"></p>
-        </div>
-      </section>
     </div>
   </main>
 
   <div class="toast toast--global" id="global-toast"></div>
 
-  <script src="js/config.js?v=63"></script>
-  <script src="js/kyiv.js?v=63"></script>
-  <script src="js/club.js?v=63"></script>
-  <script src="js/admin.js?v=63"></script>
+  <script src="js/config.js?v=66"></script>
+  <script src="js/kyiv.js?v=66"></script>
+  <script src="js/club.js?v=66"></script>
+  <script src="js/admin.js?v=66"></script>
 </body>
 </html>

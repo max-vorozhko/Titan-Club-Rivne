@@ -73,6 +73,21 @@
   // Рік сезону — за датою неділі (3 січня 2027 має ISO-тиждень 2026-53, але це вже 2027)
   const seasonOf = (r) => Number(String(r.date || "").slice(0, 4)) || r.year;
 
+  // Документ клубу лише з неділями одного сезону (минулі сезони лишаються в базі як архів)
+  function season(pub, year) {
+    const runs = Object.fromEntries(Object.entries((pub && pub.runs) || {}).filter(([id, r]) => seasonOf({ ...parseRunId(id), ...r }) === year));
+    return { ...pub, runs };
+  }
+
+  // Усі неділі календарного року, YYYY-MM-DD
+  function sundaysOfYear(year) {
+    const out = [];
+    const d = new Date(Date.UTC(year, 0, 1));
+    d.setUTCDate(1 + ((7 - d.getUTCDay()) % 7));
+    for (; d.getUTCFullYear() === year; d.setUTCDate(d.getUTCDate() + 7)) out.push(d.toISOString().slice(0, 10));
+    return out;
+  }
+
   // ---------- Статистика з публічного документа ----------
   // pub = { athletes: {id: {p, e, a}}, runs: {"2026-45": {date, km, present: [id]}} }
   function stats(pub) {
@@ -118,5 +133,5 @@
     return m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many;
   }
 
-  window.Club = { plural, PERSONAS, pickPersona, weeksInYear, sundayOf, lastSunday, runId, parseRunId, formatDate, stats, seasonOf };
+  window.Club = { plural, PERSONAS, pickPersona, weeksInYear, sundayOf, lastSunday, runId, parseRunId, formatDate, stats, seasonOf, season, sundaysOfYear };
 })();

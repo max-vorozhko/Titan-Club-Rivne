@@ -853,3 +853,5 @@ a.home-row { text-decoration: none; }
 .premium__list--num { list-style: decimal; padding-left: 20px; }
 .premium a:not(.btn) { color: var(--brand); }
 .premium .btn { display: flex; justify-content: center; text-decoration: none; margin-top: 8px; }
+.club-season { margin-bottom: 12px; }
+.club-season[hidden] { display: none; }

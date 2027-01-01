@@ -6,9 +6,6 @@
   const cfg = window.TITAN_CONFIG || {};
   const SDK_VERSION = "11.10.0";
   const SDK = ["app", "auth", "firestore"].map((m) => `https://cdn.jsdelivr.net/npm/firebase@${SDK_VERSION}/firebase-${m}-compat.js`);
-  const SHEETS_SCOPE = "https://www.googleapis.com/auth/spreadsheets";
-  const SHEET = Object.assign({ id: "", tab: "Аркуш1", kmTab: "Кілометри" }, cfg.attendanceSheet);
-  const FIRST_WEEK_COL = 5; // колонка F: тиждень 1 (A №, B ПІБ, C теоретично, D фактично, E %)
   const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
   // Кнопка «Увійти з Google» від самого Google (Google Identity Services). Працює напряму з github.io,
   // без проміжної сторінки firebaseapp.com, яку Safari на iPhone блокує (вхід «губився»).
@@ -26,8 +23,11 @@
   let role = "";
   let athletes = []; // [{id, name, persona, emoji, active}]
   let runs = new Map(); // id → {date, km, present, updatedBy, updatedAt}
-  let year = Club.lastSunday().year;
-  let week = Club.lastSunday().week;
+  const FIRST_SEASON = 2026; // з нього почався облік; його аркуш у Google-таблиці лишається як був
+  const lastDate = () => Club.sundayOf(Club.lastSunday().year, Club.lastSunday().week);
+  const idOfDate = (date) => Club.lastSunday(new Date(date + "T12:00:00Z")); // тиждень цієї неділі
+  let sunday = lastDate();
+  let { year, week } = idOfDate(sunday);
   let checked = new Set();
 
   const escapeHtml = (s) =>
@@ -158,7 +158,6 @@
 
   async function onUser(u) {
     user = u;
-    sheetsToken = null;
     if (!u) return showScreen("login");
     $("adm-email").textContent = u.email;
     let snap = null;
@@ -198,9 +197,10 @@
     const pub = { athletes: {}, runs: {} };
     athletes.forEach((a) => (pub.athletes[a.id] = publicAthlete(a)));
     runs.forEach((r, id) => (pub.runs[id] = publicRun(r)));
-    const s = Club.stats(pub);
+    const season = Number(sunday.slice(0, 4));
+    const s = Club.stats(Club.season(pub, season));
     const tiles = [
-      ["Пробіжок", s.held],
+      [`Пробіжок ${season}`, s.held],
       ["Км клубу", s.clubKm.toLocaleString("uk-UA")],
       ["Середньо на пробіжці", s.avg],
       ["Атлетів", athletes.filter((a) => a.active).length],
@@ -210,18 +210,42 @@
       (s.kmMissing ? `<p class="adm-note">Без кілометрів: ${s.kmMissing} ${Club.plural(s.kmMissing, "пробіжка", "пробіжки", "пробіжок")} — допишіть км, щоб «Км клубу» був точним.</p>` : "");
   }
 
+  // Усі минулі неділі, від найновішої; попередні сезони лишаються доступними
+  function passedSundays() {
+    const end = lastDate();
+    const out = [];
+    for (let y = Number(end.slice(0, 4)); y >= FIRST_SEASON; y--) out.push(...Club.sundaysOfYear(y).filter((d) => d <= end).reverse());
+    return out;
+  }
+
   function renderWeekSelect() {
-    const last = Club.lastSunday();
-    const maxWeek = year === last.year ? last.week : Club.weeksInYear(year);
-    const opts = [];
-    for (let w = maxWeek; w >= 1; w--) {
-      const id = Club.runId(year, w);
-      const mark = runs.has(id) ? "✓ " : "";
-      opts.push(`<option value="${w}"${w === week ? " selected" : ""}>${mark}№${w} · ${Club.formatDate(Club.sundayOf(year, w))}</option>`);
-    }
-    $("run-week").innerHTML = opts.join("");
-    $("run-prev").disabled = week <= 1;
-    $("run-next").disabled = week >= maxWeek;
+    const list = passedSundays();
+    const now = Number(Kyiv.today().slice(0, 4));
+    const groups = [...new Set(list.map((d) => Number(d.slice(0, 4))))];
+    $("run-week").innerHTML = groups
+      .map((y) => {
+        const all = Club.sundaysOfYear(y);
+        const opts = list
+          .filter((d) => d.startsWith(y + "-"))
+          .map((d) => {
+            const id = idOfDate(d);
+            const mark = runs.has(Club.runId(id.year, id.week)) ? "✓ " : "";
+            return `<option value="${d}"${d === sunday ? " selected" : ""}>${mark}№${all.indexOf(d) + 1} · ${Club.formatDate(d)} ${y}</option>`;
+          });
+        return `<optgroup label="Сезон ${y}${y < now ? " (архів)" : ""}">${opts.join("")}</optgroup>`;
+      })
+      .join("");
+    const at = list.indexOf(sunday);
+    $("run-prev").disabled = at >= list.length - 1;
+    $("run-next").disabled = at <= 0;
+  }
+
+  function pickSunday(date) {
+    sunday = date;
+    ({ year, week } = idOfDate(date));
+    renderWeekSelect();
+    openRun();
+    renderSummary();
   }
 
   function openRun() {
@@ -270,7 +294,7 @@
       renderWeekSelect();
       openRun();
       renderSummary();
-      toast(`✓ Тиждень ${week}: ${checked.size} ${Club.plural(checked.size, "учасник", "учасники", "учасників")}`);
+      toast(`✓ ${Club.formatDate(sunday)}: ${checked.size} ${Club.plural(checked.size, "учасник", "учасники", "учасників")}`);
     } catch (e) {
       status("run-status", "Не вдалося зберегти 😕 Перевірте, чи є у вас права адміна.", true);
     }
@@ -278,7 +302,7 @@
 
   async function deleteRun() {
     const id = Club.runId(year, week);
-    if (!confirm(`Видалити пробіжку тижня ${week}? Відмітки цієї неділі зникнуть.`)) return;
+    if (!confirm(`Видалити пробіжку ${Club.formatDate(sunday)}? Відмітки цієї неділі зникнуть.`)) return;
     const batch = db.batch();
     batch.delete(db.collection("runs").doc(id));
     batch.update(publicDoc(), new firebase.firestore.FieldPath("runs", id), FV.delete(), "updatedAt", FV.serverTimestamp());
@@ -298,14 +322,15 @@
 
   function renderAthletes() {
     const counts = new Map();
-    runs.forEach((r) => r.present.forEach((id) => counts.set(id, (counts.get(id) || 0) + 1)));
+    const season = Number(Kyiv.today().slice(0, 4));
+    runs.forEach((r) => Club.seasonOf(r) === season && r.present.forEach((id) => counts.set(id, (counts.get(id) || 0) + 1)));
     $("ath-list").innerHTML = athletes.length
       ? athletes
           .map(
             (a) => `<li class="adm-athlete${a.active ? "" : " is-inactive"}">
               <div>
                 <b>${escapeHtml(a.name)}</b>
-                <small>${escapeHtml(a.emoji)} ${escapeHtml(a.persona)} · пробіжок: ${counts.get(a.id) || 0}${a.active ? "" : " · вибув"}</small>
+                <small>${escapeHtml(a.emoji)} ${escapeHtml(a.persona)} · пробіжок ${season}: ${counts.get(a.id) || 0}${a.active ? "" : " · вибув"}</small>
               </div>
               <span class="adm-athlete__acts">
                 <button class="link" data-rename="${a.id}" type="button">змінити</button>
@@ -755,172 +780,59 @@
     }
   }
 
-  // ---------- Google-таблиця ----------
+  // ---------- Файл відвідуваності (CSV) ----------
 
-  // Доступ до таблиць просимо лише тут, а не під час входу. Токен живе ~1 годину, тримаємо в пам'яті.
-  let sheetsToken = null;
-  async function getSheetsToken() {
-    if (sheetsToken && sheetsToken.until > Date.now()) return sheetsToken.value;
-    if (CLIENT_ID && window.google && google.accounts && google.accounts.oauth2) {
-      // Вікно Google відкривається синхронно від натискання кнопки, тож Safari його не блокує
-      const res = await new Promise((resolve, reject) => {
-        google.accounts.oauth2
-          .initTokenClient({
-            client_id: CLIENT_ID,
-            scope: SHEETS_SCOPE,
-            login_hint: user.email,
-            callback: (r) => (r.error ? reject(Object.assign(new Error(r.error), { code: r.error })) : resolve(r)),
-            error_callback: (e) => reject(Object.assign(new Error(e.type || "popup"), { code: e.type === "popup_closed" ? "auth/popup-closed-by-user" : e.type })),
-          })
-          .requestAccessToken({ prompt: "" });
+  // Клітинка CSV; текст, схожий на формулу, Excel не має виконувати
+  function csvCell(v) {
+    let t = String(v);
+    if (typeof v === "string" && /^[=+\-@\t\r]/.test(t)) t = "'" + t;
+    return /[";\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+  }
+
+  // Сезон вибраної неділі: атлети × відмічені неділі (1 — був), унизу кілометри й кількість людей
+  function seasonCsv(season) {
+    const pub = { athletes: {}, runs: {} };
+    athletes.forEach((a) => (pub.athletes[a.id] = publicAthlete(a)));
+    runs.forEach((r, id) => (pub.runs[id] = publicRun(r)));
+    const list = Club.stats(Club.season(pub, season)).runs;
+    const present = list.map((r) => new Set(r.present));
+    const rows = [["№", "ПІБ атлета", "Пробіжок клубу", "Був", "%", ...list.map((r) => `${r.date.slice(8)}.${r.date.slice(5, 7)}.${r.date.slice(0, 4)}`)]];
+    athletes
+      .filter((a) => a.active || present.some((p) => p.has(a.id)))
+      .forEach((a, i) => {
+        const marks = present.map((p) => (p.has(a.id) ? 1 : 0));
+        const fact = marks.filter(Boolean).length;
+        rows.push([i + 1, a.name, list.length, fact, list.length ? Math.round((fact / list.length) * 100) : 0, ...marks]);
       });
-      sheetsToken = { value: res.access_token, until: Date.now() + (Number(res.expires_in) || 3000) * 1000 - 60000 };
-      return sheetsToken.value;
-    }
-    const provider = new firebase.auth.GoogleAuthProvider();
-    provider.addScope(SHEETS_SCOPE);
-    provider.setCustomParameters({ login_hint: user.email });
-    const res = await auth.currentUser.reauthenticateWithPopup(provider);
-    sheetsToken = { value: res.credential.accessToken, until: Date.now() + 50 * 60000 };
-    return sheetsToken.value;
+    rows.push(["", "Кілометри пробіжки", "", "", "", ...list.map((r) => (r.km === null ? "" : String(r.km).replace(".", ",")))]);
+    rows.push(["", "Учасників", "", "", "", ...list.map((r) => r.count)]);
+    // BOM і «;» — щоб український Excel одразу показав колонки й кирилицю
+    return { count: list.length, text: "\ufeff" + rows.map((row) => row.map(csvCell).join(";")).join("\r\n") };
   }
 
-  async function sheetsApi(path, options) {
-    const token = await getSheetsToken();
-    const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${SHEET.id}${path}`, {
-      ...options,
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    });
-    if (!res.ok) throw new Error(`sheets_${res.status}`);
-    return res.json();
-  }
-
-  const range = (tab, a1) => encodeURIComponent(`'${tab.replace(/'/g, "''")}'!${a1}`);
-
-  function sheetError(e) {
-    if (/sheets_40[13]/.test(e.message)) return "Немає доступу до таблиці: увійдіть акаунтом, якому вона відкрита.";
-    if (/sheets_404/.test(e.message)) return "Таблицю не знайдено. Перевірте attendanceSheet у js/config.js.";
-    if (e.code === "auth/popup-closed-by-user") return "Вікно Google закрили — доступ до таблиці не надано.";
-    return "Помилка Google-таблиці 😕 " + (e.code || e.message);
-  }
-
-  // Читає аркуш: атлети (колонка B) і відмітки 1/0 по тижнях (колонки F…)
-  let preview = null;
-  async function previewImport() {
-    status("sheet-import-status", "Читаю таблицю…");
-    $("sheet-preview-box").hidden = true;
-    try {
-      const data = await sheetsApi(`/values/${range(SHEET.tab, "A1:BE300")}`);
-      const rows = (data.values || []).slice(1).filter((r) => r[1] && String(r[1]).trim().length >= 2);
-      // Скільки неділь уже було: «Теоретична кількість» першого атлета або останній тиждень з відміткою
-      let held = 0;
-      rows.forEach((r) => r.slice(FIRST_WEEK_COL).forEach((v, i) => String(v).trim() === "1" && (held = Math.max(held, i + 1))));
-      const theory = rows.length ? parseInt(rows[0][2], 10) : NaN;
-      if (theory > 0 && theory <= 53) held = Math.max(held, theory);
-      const people = rows.map((r) => ({
-        name: String(r[1]).trim().replace(/\s+/g, " "),
-        weeks: r.slice(FIRST_WEEK_COL, FIRST_WEEK_COL + held).map((v) => String(v).trim() === "1"),
-      }));
-      const marks = people.reduce((n, p) => n + p.weeks.filter(Boolean).length, 0);
-      const known = new Set(athletes.map((a) => a.name.toLowerCase()));
-      const fresh = people.filter((p) => !known.has(p.name.toLowerCase())).length;
-      const overlap = [...Array(held)].filter((_, i) => runs.has(Club.runId(year, i + 1))).length;
-      preview = { people, held };
-      $("sheet-preview-text").innerHTML =
-        `Знайдено атлетів: <b>${people.length}</b> (нових: ${fresh}), неділь ${year} року: <b>${held}</b>, відміток: <b>${marks}</b>.` +
-        (overlap ? `<br><b>Увага:</b> ${overlap} з цих неділь уже є в адмінці — їхні відмітки буде замінено даними з таблиці (кілометри збережуться).` : "");
-      $("sheet-preview-box").hidden = false;
-      status("sheet-import-status", "");
-    } catch (e) {
-      status("sheet-import-status", sheetError(e), true);
-    }
-  }
-
-  async function runImport() {
-    if (!preview) return;
-    status("sheet-import-status", "Імпортую…");
-    const byName = new Map(athletes.map((a) => [a.name.toLowerCase(), a]));
-    const newAthletes = [];
-    for (const p of preview.people) {
-      if (byName.has(p.name.toLowerCase())) continue;
-      const persona = Club.pickPersona([...athletes, ...newAthletes].map((a) => a.persona));
-      const a = { id: db.collection("athletes").doc().id, name: p.name, persona: persona.persona, emoji: persona.emoji, active: true };
-      newAthletes.push(a);
-      byName.set(p.name.toLowerCase(), a);
-    }
-    const newRuns = new Map();
-    for (let w = 1; w <= preview.held; w++) {
-      const id = Club.runId(year, w);
-      const old = runs.get(id);
-      const present = preview.people.filter((p) => p.weeks[w - 1]).map((p) => byName.get(p.name.toLowerCase()).id);
-      newRuns.set(id, { date: Club.sundayOf(year, w), km: old && typeof old.km === "number" ? old.km : null, present, updatedBy: user.email, updatedAt: FV.serverTimestamp() });
-    }
-    const pub = { athletes: {}, runs: {}, updatedAt: FV.serverTimestamp() };
-    newAthletes.forEach((a) => (pub.athletes[a.id] = publicAthlete(a)));
-    newRuns.forEach((r, id) => (pub.runs[id] = publicRun(r)));
-
-    const writes = [];
-    newAthletes.forEach((a) => writes.push((b) => b.set(db.collection("athletes").doc(a.id), { name: a.name, persona: a.persona, emoji: a.emoji, active: true, updatedAt: FV.serverTimestamp() })));
-    newRuns.forEach((r, id) => writes.push((b) => b.set(db.collection("runs").doc(id), r)));
-    try {
-      // Пакети по 400 записів (ліміт Firestore — 500); публічний документ — у першому пакеті
-      for (let i = 0; i < writes.length || i === 0; i += 400) {
-        const batch = db.batch();
-        writes.slice(i, i + 400).forEach((fn) => fn(batch));
-        if (i === 0) batch.set(publicDoc(), pub, { merge: true });
-        await batch.commit();
+  async function downloadCsv() {
+    const season = Number(sunday.slice(0, 4));
+    const { count, text } = seasonCsv(season);
+    if (!count) return status("csv-status", `У сезоні ${season} ще немає відмічених неділь.`, true);
+    const name = `titan-nedili-${season}.csv`;
+    const file = new File([text], name, { type: "text/csv" });
+    // На телефоні зручніше «Поділитися» (зберегти у Файли, надіслати); на комп'ютері — звичайне завантаження
+    if (matchMedia("(pointer: coarse)").matches && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file] });
+        return status("csv-status", "");
+      } catch (e) {
+        if (e.name === "AbortError") return;
       }
-      await loadAll();
-      $("sheet-preview-box").hidden = true;
-      preview = null;
-      status("sheet-import-status", `✓ Імпортовано. Нових атлетів: ${newAthletes.length}, неділь: ${newRuns.size}.`);
-    } catch (e) {
-      status("sheet-import-status", "Не вдалося імпортувати 😕 " + (e.code || ""), true);
     }
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(file);
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+    status("csv-status", `✓ ${name}: неділь ${count}`);
   }
 
-  async function exportSheet() {
-    status("sheet-export-status", "Вивантажую…");
-    try {
-      const pub = { athletes: {}, runs: {} };
-      athletes.forEach((a) => (pub.athletes[a.id] = publicAthlete(a)));
-      runs.forEach((r, id) => (pub.runs[id] = publicRun(r)));
-      const s = Club.stats(pub);
-      const yearRuns = s.runs.filter((r) => r.year === year);
-      const weeks = Club.weeksInYear(year);
-      const lastWeek = yearRuns.length ? yearRuns[yearRuns.length - 1].week : 0;
-      const held = yearRuns.length;
-      const presentIn = new Map(yearRuns.map((r) => [r.week, new Set(r.present)]));
-      const header = ["№", "ПІБ атлета", "Теоретична кількість пробіжок", "Фактична кількість пробіжок", "% ефективності", ...Array.from({ length: weeks }, (_, i) => String(i + 1))];
-      const list = athletes.filter((a) => a.active || yearRuns.some((r) => r.present.includes(a.id)));
-      const body = list.map((a, i) => {
-        const marks = Array.from({ length: weeks }, (_, w) => (w + 1 > lastWeek ? "" : presentIn.has(w + 1) ? (presentIn.get(w + 1).has(a.id) ? 1 : 0) : ""));
-        const fact = marks.filter((m) => m === 1).length;
-        return [i + 1, a.name, held, fact, held ? Math.round((fact / held) * 100) + "%" : "0%", ...marks];
-      });
-
-      await sheetsApi(`/values/${range(SHEET.tab, "A1:BE300")}:clear`, { method: "POST", body: "{}" });
-      await sheetsApi(`/values/${range(SHEET.tab, "A1")}?valueInputOption=USER_ENTERED`, {
-        method: "PUT",
-        body: JSON.stringify({ values: [header, ...body] }),
-      });
-
-      // Кілометри — на окремому аркуші, щоб не ламати структуру основного
-      const meta = await sheetsApi("?fields=sheets.properties.title");
-      if (!meta.sheets.some((sh) => sh.properties.title === SHEET.kmTab)) {
-        await sheetsApi(":batchUpdate", { method: "POST", body: JSON.stringify({ requests: [{ addSheet: { properties: { title: SHEET.kmTab } } }] }) });
-      }
-      const kmRows = [["Тиждень", "Дата", "Км пробіжки", "Учасників", "Км клубу"]];
-      yearRuns.forEach((r) => kmRows.push([r.week, r.date, r.km === null ? "" : r.km, r.count, r.km === null ? "" : Math.round(r.km * r.count * 10) / 10]));
-      kmRows.push(["Разом", "", "", yearRuns.reduce((n, r) => n + r.count, 0), Math.round(yearRuns.reduce((n, r) => n + (r.km || 0) * r.count, 0) * 10) / 10]);
-      await sheetsApi(`/values/${range(SHEET.kmTab, "A1:E400")}:clear`, { method: "POST", body: "{}" });
-      await sheetsApi(`/values/${range(SHEET.kmTab, "A1")}?valueInputOption=USER_ENTERED`, { method: "PUT", body: JSON.stringify({ values: kmRows }) });
-
-      status("sheet-export-status", `✓ Вивантажено о ${new Date().toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" })}. Атлетів: ${list.length}, неділь: ${held}.`);
-    } catch (e) {
-      status("sheet-export-status", sheetError(e), true);
-    }
-  }
 
   // ---------- Події ----------
 
@@ -937,28 +849,21 @@
     const btn = e.target.closest("[data-pane]");
     if (!btn) return;
     $("adm-tabs").querySelectorAll(".seg__btn").forEach((b) => b.classList.toggle("is-active", b === btn));
-    ["runs", "athletes", "users", "yearkm", "newyear", "codes", "sheet"].forEach((p) => ($("pane-" + p).hidden = p !== btn.dataset.pane));
+    ["runs", "athletes", "users", "yearkm", "newyear", "codes"].forEach((p) => ($("pane-" + p).hidden = p !== btn.dataset.pane));
     if (btn.dataset.pane === "yearkm") loadYearKm();
     if (btn.dataset.pane === "newyear") loadNy();
     if (btn.dataset.pane === "codes") loadCodes();
     if (btn.dataset.pane === "users") loadUsers();
   });
 
-  $("run-week").addEventListener("change", () => {
-    week = Number($("run-week").value);
-    renderWeekSelect();
-    openRun();
-  });
-  $("run-prev").addEventListener("click", () => {
-    week--;
-    renderWeekSelect();
-    openRun();
-  });
-  $("run-next").addEventListener("click", () => {
-    week++;
-    renderWeekSelect();
-    openRun();
-  });
+  $("run-week").addEventListener("change", () => pickSunday($("run-week").value));
+  const step = (n) => {
+    const list = passedSundays(); // від найновішої
+    const next = list[list.indexOf(sunday) + n];
+    if (next) pickSunday(next);
+  };
+  $("run-prev").addEventListener("click", () => step(1));
+  $("run-next").addEventListener("click", () => step(-1));
   $("run-list").addEventListener("change", (e) => {
     const box = e.target.closest("[data-id]");
     if (!box) return;
@@ -1016,10 +921,7 @@
     if (b && (await copy(b.dataset.code))) b.textContent = "✓";
   });
 
-  $("sheet-preview").addEventListener("click", previewImport);
-  $("sheet-import").addEventListener("click", runImport);
-  $("sheet-export").addEventListener("click", exportSheet);
-  document.querySelectorAll(".sheet-tab").forEach((el) => (el.textContent = SHEET.tab));
+  $("csv-download").addEventListener("click", downloadCsv);
 
   (async function start() {
     if (!cfg.firebase) return status("adm-login-status", "Firebase не налаштовано", true);
@@ -1034,12 +936,10 @@
     if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
     const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
     $("adm-install").hidden = STANDALONE || !isIOS || IN_APP;
-    document.querySelectorAll(".adm-note-pwa").forEach((el) => (el.hidden = !(STANDALONE && isIOS)));
     $("adm-inapp").hidden = !IN_APP;
     $("adm-inapp-url").textContent = location.href.split("#")[0];
     if (CLIENT_ID && STANDALONE) {
       $("adm-signin").textContent = "Увійти з Google";
-      loadScript(GIS_SRC).catch(() => {}); // для доступу до Google-таблиці
     } else if (CLIENT_ID) {
       try {
         await setupGis();

@@ -8,6 +8,14 @@ window.REWARDS = [
   { runs: 45, name: "Бігові кросівки", icon: "👟" },
 ];
 
+// Нагороди минулих сезонів (для архіву у вкладці «Клуб»)
+window.REWARDS_ARCHIVE = {
+  2026: window.REWARDS.slice(0, 3).concat([
+    { runs: 35, name: "Худі", icon: "🧥" },
+    { runs: 45, name: "Рюкзак", icon: "🎒" },
+  ]),
+};
+
 window.nextReward = function (visits) {
   return window.REWARDS.find((r) => visits < r.runs) || null;
 };
