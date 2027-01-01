@@ -855,3 +855,23 @@ a.home-row { text-decoration: none; }
 .premium .btn { display: flex; justify-content: center; text-decoration: none; margin-top: 8px; }
 .club-season { margin-bottom: 12px; }
 .club-season[hidden] { display: none; }
+
+/* ---------- Titan Premium: внески й нагороди ---------- */
+.member__due, .member__debt { display: block; margin-top: 8px; font-weight: 800; font-size: 14px; }
+.member__due { color: #ffd166; }
+.member__debt { color: #ff9b8f; }
+.member__due[hidden], .member__debt[hidden], .fees[hidden] { display: none; }
+.fees p { margin: 0 0 8px; }
+.fees__debt { color: #c62828; font-weight: 800; }
+.fees__ok { color: var(--ok); font-weight: 800; }
+.fees__months { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 10px; }
+.fees__months span { padding: 9px 0; border-radius: 10px; background: var(--bg); color: var(--muted); font-weight: 800; font-size: 13px; text-align: center; }
+.fees__months .is-paid { background: #d9f2e2; color: #1b7a3f; }
+.fees__months .is-debt { background: #fdecec; color: #c62828; }
+.fees__list { list-style: none; padding: 0; margin: 0 0 12px; }
+.fees__list li { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--surface-2); }
+.fees__list em { font-style: normal; font-weight: 800; font-size: 13px; color: var(--muted); }
+.fees__list .is-due em { color: #d94b00; }
+.fees__list .is-given em { color: var(--ok); }
+.fees__bday { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.fees__bday select { font: 600 15px var(--font); padding: 10px; border-radius: 12px; border: 2px solid var(--ink); background: #fff; color: var(--ink); }

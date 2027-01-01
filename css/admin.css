@@ -93,11 +93,6 @@ body.admin-page { display: block; min-height: 100%; }
 .adm-user__linked { font-weight: 700; color: #1b7a3f; }
 #usr-search { width: 100%; margin-top: 8px; }
 
-/* Пробіг за рік */
-.adm-yk { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-direction: column; gap: 6px; }
-.adm-yk .adm-athlete { flex-wrap: wrap; }
-.adm-yk .adm-athlete > div:first-child { flex: 1 1 200px; min-width: 0; }
-
 /* Новорічний забіг 1 січня: заявки */
 .ny-adm-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 .ny-adm-filters .lb-form__input { flex: 1 1 220px; width: auto; }
@@ -120,3 +115,36 @@ body.admin-page { display: block; min-height: 100%; }
 .ny-reg__check { display: flex; align-items: center; gap: 6px; font-weight: 700; min-height: 44px; cursor: pointer; }
 .ny-reg__check input { width: 20px; height: 20px; accent-color: var(--brand); }
 .ny-reg__online { color: #2F7FD0; font-weight: 700; }
+
+/* Учасники: внески, нагороди, пробіг */
+.ppl-filters { display: flex; flex-wrap: wrap; border-radius: 16px; margin-bottom: 8px; }
+.ppl-filters .seg__btn { flex: 1; min-height: 40px; padding: 6px 8px; font-size: 13px; }
+#ppl-search { width: 100%; }
+.people { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-direction: column; gap: 6px; }
+.person { border-radius: 12px; background: var(--bg); }
+.person.is-open { outline: 2px solid var(--brand); }
+.person.is-inactive .person__head b { color: var(--muted); }
+.person__head { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; min-height: 56px; padding: 10px 12px; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.person__head small { display: block; color: var(--muted); font-size: 12px; }
+.person__body { padding: 0 12px 12px; font-size: 14px; }
+.person__body h3 { margin: 16px 0 6px; font: 700 15px var(--font-display); text-transform: uppercase; letter-spacing: .5px; border-top: 1px solid #dcdce0; padding-top: 12px; }
+.person__body p { margin: 0 0 8px; }
+.person__acts { display: flex; flex-wrap: wrap; gap: 16px; }
+.person__debt { color: #c62828; font-weight: 800; }
+.person__ok { color: var(--ok); font-weight: 800; }
+.person__since { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-weight: 700; }
+.person__since select { font: 600 14px var(--font); padding: 8px; border-radius: 10px; border: 2px solid var(--ink); background: #fff; color: var(--ink); }
+.person__rewards { list-style: none; padding: 0; margin: 0 0 12px; }
+.person__rewards li { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; border-bottom: 1px solid #e4e4e7; }
+.person__rewards small { display: block; font-size: 12px; color: var(--muted); }
+.person__rewards .is-due small { color: #d94b00; font-weight: 800; }
+.person__rewards .is-given small { color: var(--ok); font-weight: 800; }
+.months { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.month { min-height: 44px; border: 2px solid transparent; border-radius: 10px; background: #fff; font: 800 13px var(--font); color: var(--ink); cursor: pointer; }
+.month.is-paid { background: #d9f2e2; color: #1b7a3f; border-color: #1b7a3f; }
+.month.is-debt { background: #fdecec; color: #c62828; border-color: #c62828; }
+.month.is-off { opacity: .45; }
+.pill { flex: none; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.pill--bad { background: #fdecec; color: #c62828; }
+.pill--warn { background: #fff0e6; color: #d94b00; }
+.pill--ok { background: #d9f2e2; color: #1b7a3f; }
