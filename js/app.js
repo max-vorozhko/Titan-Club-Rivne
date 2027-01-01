@@ -46,7 +46,6 @@
         renderBestRuns();
       }
       else if (btn.dataset.tab === "leaders") loadLeaders();
-      else if (btn.dataset.tab === "profile") renderRewards();
     });
   });
 
@@ -588,17 +587,6 @@
   });
 
   // ---------- Бонуси ----------
-  // Облік пробіжок ще в розробці, тому показуємо лише рівні програми (js/attendance.js поки не підключено).
-  function renderRewards() {
-    $("reward-track").innerHTML = REWARDS.map((r) => `
-      <div class="reward">
-        <div class="reward__icon">${r.icon}</div>
-        <div class="reward__name">${r.name}</div>
-        <div class="reward__goal">${r.runs} пробіжок</div>
-      </div>`).join("");
-  }
-
-  renderRewards();
   renderStartName();
   renderBestRuns();
   renderGameBoosts();
