@@ -695,6 +695,7 @@ body:not(.in-mode):not(.is-home) .topbar__title { display: block; }
   display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; border: 0; border-radius: 16px;
   background: var(--surface); box-shadow: 0 2px 0 var(--surface-2); color: var(--ink); font: inherit; cursor: pointer; text-align: left;
 }
+a.home-row { text-decoration: none; }
 .home-row:active { transform: translateY(2px); box-shadow: none; }
 .home-row__ic { font-size: 24px; width: 32px; text-align: center; flex: none; }
 .home-row b { flex: 1; font-size: 16px; }
