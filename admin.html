@@ -63,7 +63,6 @@
         <button class="seg__btn" data-pane="yearkm" type="button"><i>🏃</i>Пробіг</button>
         <button class="seg__btn" data-pane="newyear" type="button"><i>🎄</i>Забіг 1.01</button>
         <button class="seg__btn" data-pane="codes" type="button" hidden id="adm-tab-codes"><i>🎟</i>Промокоди</button>
-        <button class="seg__btn" data-pane="sheet" type="button"><i>⇅</i>Таблиця</button>
       </nav>
 
       <!-- Відвідуваність -->
@@ -96,6 +95,13 @@
             <button class="link adm-danger" id="run-delete" type="button" hidden>Видалити пробіжку</button>
           </div>
           <p class="adm-status" id="run-status"></p>
+        </div>
+
+        <div class="adm-card">
+          <h2>Копія даних</h2>
+          <p class="muted">Відвідуваність сезону вибраної неділі файлом CSV (відкривається в Excel). У файлі справжні імена — не пересилайте стороннім.</p>
+          <button class="btn btn--ghost" id="csv-download" type="button">Завантажити файл</button>
+          <p class="adm-status" id="csv-status"></p>
         </div>
       </section>
 
@@ -174,26 +180,6 @@
         </div>
       </section>
 
-      <!-- Google-таблиця -->
-      <section class="adm-pane" id="pane-sheet" hidden>
-        <div class="adm-card">
-          <h2>Вивантажити в Google-таблицю</h2>
-          <p class="muted">Головні дані — тут, в адмінці. Кнопка вивантажує сезон тієї неділі, що вибрана у вкладці «Неділі». Сезон 2026 — в аркуш «<span class="sheet-tab"></span>», наступні — в окремі аркуші з назвою року, тож архів не затирається.</p>
-          <p class="adm-note-pwa" hidden>У встановленій адмінці на iPhone вікно доступу Google до таблиці може не відкритися — тоді зробіть імпорт чи вивантаження з Safari або з комп'ютера.</p>
-          <button class="btn btn--primary" id="sheet-export" type="button">Вивантажити</button>
-          <p class="adm-status" id="sheet-export-status"></p>
-        </div>
-        <div class="adm-card">
-          <h2>Імпорт з Google-таблиці (один раз)</h2>
-          <p class="muted">Переносить атлетів і відмічені неділі <b>2026 року</b> з аркуша «<span class="sheet-tab"></span>» в адмінку. Кілометри в таблиці не записані — їх можна внести потім для кожної неділі.</p>
-          <button class="btn btn--ghost" id="sheet-preview" type="button">Перевірити таблицю</button>
-          <div id="sheet-preview-box" hidden>
-            <p id="sheet-preview-text"></p>
-            <button class="btn btn--primary" id="sheet-import" type="button">Імпортувати</button>
-          </div>
-          <p class="adm-status" id="sheet-import-status"></p>
-        </div>
-      </section>
     </div>
   </main>
 
