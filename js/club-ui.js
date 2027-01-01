@@ -196,8 +196,8 @@
       return;
     }
     // Нагороди, графік і карта — за поточний (останній) рік програми
-    const year = s.runs[s.runs.length - 1].year;
-    const yearRuns = s.runs.filter((r) => r.year === year);
+    const year = Club.seasonOf(s.runs[s.runs.length - 1]);
+    const yearRuns = s.runs.filter((r) => Club.seasonOf(r) === year);
     const yearSets = yearRuns.map((r) => new Set(r.present));
     s.athletes.forEach((a) => (a.yearCount = yearSets.filter((set) => set.has(a.id)).length));
 

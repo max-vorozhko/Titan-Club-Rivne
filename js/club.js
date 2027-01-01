@@ -70,6 +70,9 @@
     return Kyiv.dayMonthOfISO(iso);
   }
 
+  // Рік сезону — за датою неділі (3 січня 2027 має ISO-тиждень 2026-53, але це вже 2027)
+  const seasonOf = (r) => Number(String(r.date || "").slice(0, 4)) || r.year;
+
   // ---------- Статистика з публічного документа ----------
   // pub = { athletes: {id: {p, e, a}}, runs: {"2026-45": {date, km, present: [id]}} }
   function stats(pub) {
@@ -115,5 +118,5 @@
     return m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many;
   }
 
-  window.Club = { plural, PERSONAS, pickPersona, weeksInYear, sundayOf, lastSunday, runId, parseRunId, formatDate, stats };
+  window.Club = { plural, PERSONAS, pickPersona, weeksInYear, sundayOf, lastSunday, runId, parseRunId, formatDate, stats, seasonOf };
 })();

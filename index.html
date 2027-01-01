@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@200;400;500;600;700;800;900&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
   <!-- ?v=N: збільшуйте при кожному релізі, щоб браузери не брали старі файли з кешу -->
-  <link rel="stylesheet" href="css/style.css?v=64">
+  <link rel="stylesheet" href="css/style.css?v=65">
 </head>
 <body class="is-home">
   <header class="topbar">
@@ -35,6 +35,8 @@
       <button class="tabs__btn" data-tab="club" role="tab" hidden>Клуб</button>
       <button class="tabs__btn" data-tab="profile" role="tab" hidden>Профіль</button>
       <button class="tabs__btn" data-tab="newyear" role="tab" hidden>Новорічний забіг</button>
+      <button class="tabs__btn" data-tab="games" role="tab" hidden>Ігри</button>
+      <button class="tabs__btn" data-tab="premium" role="tab" hidden>Premium</button>
     </nav>
     <div class="topbar__title" id="topbar-title"></div>
     <button class="coin-chip" id="topbar-coins" type="button" hidden aria-label="Монети">🪙 <b>0</b></button>
@@ -54,7 +56,7 @@
         </div>
         <div class="home__head">
           <img src="assets/logo.png" alt="" class="home__mark">
-          <h1 class="home__name">TITAN <span>RUN</span></h1>
+          <h1 class="home__name">TITAN <span>CLUB</span></h1>
           <button class="coin-chip" id="home-coins" type="button" hidden aria-label="Монети">🪙 <b>0</b></button>
         </div>
         <button class="ny-home" id="ny-home" data-go="newyear" type="button" hidden>
@@ -62,6 +64,37 @@
           <span class="ny-home__txt"><b>Новорічний забіг · 1 січня</b><small id="ny-home-sub">27 або 10 км</small></span>
           <span class="ny-home__go" aria-hidden="true">›</span>
         </button>
+        <button class="member" id="member-card" data-go="club" type="button" hidden>
+          <span class="member__lbl">Мої недільні пробіжки · <span id="member-year"></span></span>
+          <b class="member__num" id="member-count">0</b>
+          <span class="member__next" id="member-next"></span>
+          <span class="today__bar"><i id="member-bar"></i></span>
+        </button>
+        <div class="home__label"><span>Клуб</span></div>
+        <div class="home-rows">
+          <button class="home-row" data-go="premium" type="button"><span class="home-row__ic">🧡</span><b>Titan Premium 2027<small>умови, нагороди, внесок</small></b><i>›</i></button>
+          <button class="home-row" data-go="club" type="button"><span class="home-row__ic">👥</span><b>Неділі й кілометри</b><i>›</i></button>
+          <button class="home-row" data-go="photo" type="button"><span class="home-row__ic">📸</span><b>Фото з пробіжки</b><i>›</i></button>
+          <a class="home-row" href="https://t.me/+sKFZsFtg0Ug4MjQy" target="_blank" rel="noopener"><span class="home-row__ic">💬</span><b>Чат клубу в Telegram</b><i>›</i></a>
+        </div>
+        <div class="home__label"><span>Розваги</span></div>
+        <div class="fun-grid">
+          <button class="fun-tile" data-go="game" type="button"><span>🏃</span>Біг</button>
+          <button class="fun-tile" data-go="sunday" type="button"><span>☕</span>Неділя</button>
+          <button class="fun-tile" data-go="trail" type="button"><span>🏔️</span>Трейл</button>
+          <button class="fun-tile" data-go="draw" type="button"><span>✏️</span>Малюнок</button>
+        </div>
+        <div class="home__links">
+          <a href="https://www.instagram.com/titan.club.rivne" target="_blank" rel="noopener">📷 Наш Instagram: <b>@titan.club.rivne</b></a>
+          <a href="https://www.instagram.com/max_vorozhko" target="_blank" rel="noopener">👨‍💻 Instagram розробника: <b>@max_vorozhko</b></a>
+        </div>
+        <p class="home__credit">Powered by Max Vorozhko</p>
+      </div>
+    </section>
+
+    <!-- ІГРИ: розклад дня, режими й рейтинг -->
+    <section id="tab-games" class="tab">
+      <div class="panel home">
         <div class="home__label"><span>Сьогодні</span><span class="home__day" id="today-day"></span></div>
         <div class="today" id="today"></div>
         <div class="home__label"><span>Усі режими</span></div>
@@ -71,18 +104,43 @@
           <button class="mode-tile" data-go="trail" type="button"><span class="mode-tile__ic">🏔️</span><b>Трейл</b><small>7, 13 або 26 км з рельєфом</small></button>
           <button class="mode-tile" data-go="draw" type="button"><span class="mode-tile__ic">✏️</span><b>Малюнок</b><small>Проведи бігуна по контуру</small><span class="tag">новий щодня</span></button>
         </div>
-        <div class="home__label"><span>Клуб</span></div>
+        <div class="home__label"><span>Змагання</span></div>
         <div class="home-rows">
-          <button class="home-row" data-go="leaders" type="button"><span class="home-row__ic">🏆</span><b>Рейтинг</b><i>›</i></button>
-          <button class="home-row" data-go="club" type="button"><span class="home-row__ic">👥</span><b>Клуб: неділі й кілометри</b><i>›</i></button>
-          <button class="home-row" data-go="photo" type="button"><span class="home-row__ic">📸</span><b>Фото з пробіжки</b><span class="tag">нове</span><i>›</i></button>
-          <a class="home-row" href="https://t.me/+sKFZsFtg0Ug4MjQy" target="_blank" rel="noopener"><span class="home-row__ic">💬</span><b>Чат клубу в Telegram</b><i>›</i></a>
+          <button class="home-row" data-go="leaders" type="button"><span class="home-row__ic">🏆</span><b>Рейтинг гри</b><i>›</i></button>
         </div>
-        <div class="home__links">
-          <a href="https://www.instagram.com/titan.club.rivne" target="_blank" rel="noopener">📷 Наш Instagram: <b>@titan.club.rivne</b></a>
-          <a href="https://www.instagram.com/max_vorozhko" target="_blank" rel="noopener">👨‍💻 Instagram розробника: <b>@max_vorozhko</b></a>
-        </div>
-        <p class="home__credit">Powered by Max Vorozhko</p>
+      </div>
+    </section>
+
+    <!-- TITAN PREMIUM: умови, видно всім -->
+    <section id="tab-premium" class="tab">
+      <div class="panel premium">
+        <h2>Titan Premium 2027 🧡</h2>
+        <p class="muted small-left">Ми хочемо робити все якісно: пробіжки, мерч, подарунки й події для своїх. Тому і внесок такий: він повертається до вас нагородами та розвитком клубу.</p>
+        <p class="premium__fee">Щомісячний внесок: <b>500 грн</b></p>
+        <h3 class="profile__sub">Нагороди за недільні пробіжки</h3>
+        <ul class="premium__list">
+          <li>☕️ <b>5 пробіжок:</b> кава за рахунок клубу</li>
+          <li>🧦 <b>15 пробіжок:</b> шкарпетки від TCR</li>
+          <li>👕 <b>25 пробіжок:</b> футболка від TCR</li>
+          <li>🦺 <b>35 пробіжок:</b> світшот від TCR</li>
+          <li>👟 <b>45 пробіжок:</b> бігові кросівки</li>
+        </ul>
+        <h3 class="profile__sub">А ще</h3>
+        <ul class="premium__list">
+          <li>🎁 Подарунок на День народження</li>
+          <li>🧦 Додаткові шкарпетки за 1000 км у 2027 році (з фіксацією в будь-якому біговому додатку)</li>
+          <li>🧦 Додаткові шкарпетки за марафон (42,2 км) та ультразабіг (50+ км)</li>
+        </ul>
+        <h3 class="profile__sub">Як зараховується пробіжка</h3>
+        <p>📸 Обов’язково бути на фінішному недільному фото.</p>
+        <p>☝️ Біжиш у неділю на офіційному забігу в іншому місці? Пропущену пробіжку зарахуємо, якщо:</p>
+        <ol class="premium__list premium__list--num">
+          <li>ти представляєш на забігу наш клуб;</li>
+          <li>біжиш у мерчі TCR (шкарпетки, футболка тощо);</li>
+          <li>публікуєш фото із забігу з відміткою клубу <a href="https://www.instagram.com/titan.club.rivne" target="_blank" rel="noopener">@titan.club.rivne</a></li>
+        </ol>
+        <p><b>Побачимось у неділю! 🏃</b></p>
+        <a class="btn btn--primary btn--wide" href="https://t.me/+sKFZsFtg0Ug4MjQy" target="_blank" rel="noopener">Написати в чат клубу</a>
       </div>
     </section>
 
@@ -767,37 +825,38 @@
   </div>
 
   <nav class="bnav" id="bnav" aria-label="Основна навігація">
-    <button class="bnav__btn is-active" data-nav="play" type="button"><i>🏃</i>Грати</button>
-    <button class="bnav__btn" data-nav="leaders" type="button"><i>🏆</i>Рейтинг</button>
+    <button class="bnav__btn is-active" data-nav="home" type="button"><i>🏠</i>Головна</button>
     <button class="bnav__btn" data-nav="club" type="button"><i>👥</i>Клуб</button>
     <button class="bnav__btn" data-nav="photo" type="button"><i>📸</i>Фото</button>
+    <button class="bnav__btn" data-nav="games" type="button"><i>🎮</i>Ігри</button>
     <button class="bnav__btn" data-nav="profile" type="button"><i>👤</i>Профіль</button>
   </nav>
 
-  <script src="js/config.js?v=64"></script>
-  <script src="js/kyiv.js?v=64"></script>
-  <script src="js/analytics.js?v=64"></script>
-  <script src="js/errors.js?v=64"></script>
-  <script src="js/leaderboard.js?v=64"></script>
-  <script src="js/share.js?v=64"></script>
-  <script src="js/avatar.js?v=64"></script>
-  <script src="js/profile.js?v=64"></script>
-  <script src="js/rewards.js?v=64"></script>
-  <script src="js/game.js?v=64"></script>
-  <script src="js/app.js?v=64"></script>
-  <script src="js/sunday.js?v=64"></script>
-  <script src="js/sunday-ui.js?v=64"></script>
-  <script src="js/trail.js?v=64"></script>
-  <script src="js/trail-ui.js?v=64"></script>
-  <script src="js/draw.js?v=64"></script>
-  <script src="js/profile-ui.js?v=64"></script>
-  <script src="js/account.js?v=64"></script>
-  <script src="js/yearkm.js?v=64"></script>
-  <script src="js/photo.js?v=64"></script>
-  <script src="js/club.js?v=64"></script>
-  <script src="js/club-ui.js?v=64"></script>
-  <script src="js/pwa.js?v=64"></script>
-  <script src="js/newyear.js?v=64"></script>
-  <script src="js/today.js?v=64"></script>
+  <script src="js/config.js?v=65"></script>
+  <script src="js/kyiv.js?v=65"></script>
+  <script src="js/analytics.js?v=65"></script>
+  <script src="js/errors.js?v=65"></script>
+  <script src="js/leaderboard.js?v=65"></script>
+  <script src="js/share.js?v=65"></script>
+  <script src="js/avatar.js?v=65"></script>
+  <script src="js/profile.js?v=65"></script>
+  <script src="js/rewards.js?v=65"></script>
+  <script src="js/game.js?v=65"></script>
+  <script src="js/app.js?v=65"></script>
+  <script src="js/sunday.js?v=65"></script>
+  <script src="js/sunday-ui.js?v=65"></script>
+  <script src="js/trail.js?v=65"></script>
+  <script src="js/trail-ui.js?v=65"></script>
+  <script src="js/draw.js?v=65"></script>
+  <script src="js/profile-ui.js?v=65"></script>
+  <script src="js/account.js?v=65"></script>
+  <script src="js/yearkm.js?v=65"></script>
+  <script src="js/photo.js?v=65"></script>
+  <script src="js/club.js?v=65"></script>
+  <script src="js/club-ui.js?v=65"></script>
+  <script src="js/pwa.js?v=65"></script>
+  <script src="js/newyear.js?v=65"></script>
+  <script src="js/today.js?v=65"></script>
+  <script src="js/member.js?v=65"></script>
 </body>
 </html>

@@ -4,8 +4,8 @@ window.REWARDS = [
   { runs: 5,  name: "Кава",      icon: "☕" },
   { runs: 15, name: "Шкарпетки", icon: "🧦" },
   { runs: 25, name: "Футболка",  icon: "👕" },
-  { runs: 35, name: "Худі",      icon: "🧥" },
-  { runs: 45, name: "Рюкзак",    icon: "🎒" },
+  { runs: 35, name: "Світшот",   icon: "🦺" },
+  { runs: 45, name: "Бігові кросівки", icon: "👟" },
 ];
 
 window.nextReward = function (visits) {

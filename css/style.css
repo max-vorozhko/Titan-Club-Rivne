@@ -835,3 +835,21 @@ a.home-row { text-decoration: none; }
 .ny-runners__col li span { white-space: nowrap; margin-left: 4px; }
 .ny-runners__empty { color: var(--muted); font-size: 14px; margin: 0; }
 @media (max-width: 360px) { .ny-runners__cols { grid-template-columns: 1fr; } }
+
+/* ---------- Головна клубу: картка учасника, розваги, умови Premium ---------- */
+.member { display: block; width: 100%; margin-top: 12px; padding: 16px; border: 0; border-radius: 22px; background: var(--ink); color: #fff; box-shadow: 0 4px 0 #1b1b20; text-align: left; font: inherit; cursor: pointer; }
+.member[hidden] { display: none; }
+.member__lbl { display: block; font-size: 13px; opacity: .8; }
+.member__num { display: block; margin: 2px 0; font: 700 44px var(--font-display); line-height: 1.1; color: var(--brand); }
+.member__next { display: block; font-weight: 800; font-size: 15px; }
+.home-row b small { display: block; font-size: 12px; font-weight: 500; color: var(--muted); }
+.fun-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.fun-tile { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 68px; padding: 10px 2px; border: 0; border-radius: 16px; background: var(--surface); box-shadow: 0 2px 0 var(--surface-2); color: var(--ink); font: 700 13px var(--font); cursor: pointer; }
+.fun-tile span { font-size: 24px; line-height: 1; }
+.premium { text-align: left; align-items: stretch; }
+.premium__fee { font-size: 18px; }
+.premium__list { margin: 0 0 8px; padding: 0; list-style: none; line-height: 1.5; }
+.premium__list li { margin-bottom: 8px; }
+.premium__list--num { list-style: decimal; padding-left: 20px; }
+.premium a:not(.btn) { color: var(--brand); }
+.premium .btn { display: flex; justify-content: center; text-decoration: none; margin-top: 8px; }
