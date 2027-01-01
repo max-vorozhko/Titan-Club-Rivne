@@ -948,7 +948,7 @@
 
       // Кілометри — на окремому аркуші, щоб не ламати структуру основного
       const kmRows = [["Тиждень", "Дата", "Км пробіжки", "Учасників", "Км клубу"]];
-      yearRuns.forEach((r) => kmRows.push([r.week, r.date, r.km === null ? "" : r.km, r.count, r.km === null ? "" : Math.round(r.km * r.count * 10) / 10]));
+      yearRuns.forEach((r) => kmRows.push([sundays.indexOf(r.date) + 1, r.date, r.km === null ? "" : r.km, r.count, r.km === null ? "" : Math.round(r.km * r.count * 10) / 10]));
       kmRows.push(["Разом", "", "", yearRuns.reduce((n, r) => n + r.count, 0), Math.round(yearRuns.reduce((n, r) => n + (r.km || 0) * r.count, 0) * 10) / 10]);
       await sheetsApi(`/values/${range(kmTab, "A1:E400")}:clear`, { method: "POST", body: "{}" });
       await sheetsApi(`/values/${range(kmTab, "A1")}?valueInputOption=USER_ENTERED`, { method: "PUT", body: JSON.stringify({ values: kmRows }) });
