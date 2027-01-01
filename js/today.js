@@ -7,8 +7,8 @@
   const ROTATION = { 1: "game", 2: "trail", 3: "game", 4: "trail", 5: "game", 6: "sunday", 0: "sunday" };
   const DAYS = ["Неділя", "Понеділок", "Вівторок", "Середа", "Четвер", "П'ятниця", "Субота"];
   const NAMES = { game: "Біг", trail: "Трейл", sunday: "Неділя" };
-  const TITLES = { leaders: "Рейтинг", club: "Клуб", photo: "Фото з пробіжки", profile: "Профіль", newyear: "Забіг 1 січня" };
-  const NAV_OF = { home: "play", game: "play", sunday: "play", trail: "play", draw: "play", leaders: "leaders", club: "club", photo: "photo", profile: "profile", newyear: "play" };
+  const TITLES = { leaders: "Рейтинг", club: "Клуб", photo: "Фото з пробіжки", profile: "Профіль", newyear: "Забіг 1 січня", games: "Ігри", premium: "Titan Premium" };
+  const NAV_OF = { home: "home", premium: "home", newyear: "home", games: "games", game: "games", sunday: "games", trail: "games", draw: "games", leaders: "games", club: "club", photo: "photo", profile: "profile" };
   const WEEK_MS = 7 * 864e5;
 
   const plural = (n, one, few, many) => {
@@ -111,7 +111,7 @@
   }
 
   function syncNav(name) {
-    const nav = NAV_OF[name] || "play";
+    const nav = NAV_OF[name] || "home";
     document.querySelectorAll(".bnav__btn").forEach((b) => b.classList.toggle("is-active", b.dataset.nav === nav));
     $("topbar-title").textContent = TITLES[name] || "";
   }
@@ -122,7 +122,7 @@
     syncNav(name);
     updatePlaying();
     renderCoins();
-    if (name === "home") {
+    if (name === "home" || name === "games") {
       render();
       refreshWallet();
     }
@@ -131,7 +131,7 @@
   $("bnav").addEventListener("click", (e) => {
     const b = e.target.closest("[data-nav]");
     if (!b) return;
-    if (b.dataset.nav === "play") $("home-link").click();
+    if (b.dataset.nav === "home") $("home-link").click();
     else document.querySelector(`.tabs__btn[data-tab="${b.dataset.nav}"]`).click();
   });
 
@@ -159,7 +159,7 @@
   render();
   refreshWallet();
   setInterval(() => {
-    if (document.body.classList.contains("is-home")) render();
+    if (document.body.dataset.tab === "games") render();
   }, 60000);
 
   window.Today = { render, pickMode, weekday };
