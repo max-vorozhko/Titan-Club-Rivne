@@ -26,8 +26,11 @@
   let role = "";
   let athletes = []; // [{id, name, persona, emoji, active}]
   let runs = new Map(); // id → {date, km, present, updatedBy, updatedAt}
-  let year = Club.lastSunday().year;
-  let week = Club.lastSunday().week;
+  const FIRST_SEASON = 2026; // з нього почався облік; його аркуш у Google-таблиці лишається як був
+  const lastDate = () => Club.sundayOf(Club.lastSunday().year, Club.lastSunday().week);
+  const idOfDate = (date) => Club.lastSunday(new Date(date + "T12:00:00Z")); // тиждень цієї неділі
+  let sunday = lastDate();
+  let { year, week } = idOfDate(sunday);
   let checked = new Set();
 
   const escapeHtml = (s) =>
@@ -198,9 +201,10 @@
     const pub = { athletes: {}, runs: {} };
     athletes.forEach((a) => (pub.athletes[a.id] = publicAthlete(a)));
     runs.forEach((r, id) => (pub.runs[id] = publicRun(r)));
-    const s = Club.stats(pub);
+    const season = Number(sunday.slice(0, 4));
+    const s = Club.stats(Club.season(pub, season));
     const tiles = [
-      ["Пробіжок", s.held],
+      [`Пробіжок ${season}`, s.held],
       ["Км клубу", s.clubKm.toLocaleString("uk-UA")],
       ["Середньо на пробіжці", s.avg],
       ["Атлетів", athletes.filter((a) => a.active).length],
@@ -210,18 +214,42 @@
       (s.kmMissing ? `<p class="adm-note">Без кілометрів: ${s.kmMissing} ${Club.plural(s.kmMissing, "пробіжка", "пробіжки", "пробіжок")} — допишіть км, щоб «Км клубу» був точним.</p>` : "");
   }
 
+  // Усі минулі неділі, від найновішої; попередні сезони лишаються доступними
+  function passedSundays() {
+    const end = lastDate();
+    const out = [];
+    for (let y = Number(end.slice(0, 4)); y >= FIRST_SEASON; y--) out.push(...Club.sundaysOfYear(y).filter((d) => d <= end).reverse());
+    return out;
+  }
+
   function renderWeekSelect() {
-    const last = Club.lastSunday();
-    const maxWeek = year === last.year ? last.week : Club.weeksInYear(year);
-    const opts = [];
-    for (let w = maxWeek; w >= 1; w--) {
-      const id = Club.runId(year, w);
-      const mark = runs.has(id) ? "✓ " : "";
-      opts.push(`<option value="${w}"${w === week ? " selected" : ""}>${mark}№${w} · ${Club.formatDate(Club.sundayOf(year, w))}</option>`);
-    }
-    $("run-week").innerHTML = opts.join("");
-    $("run-prev").disabled = week <= 1;
-    $("run-next").disabled = week >= maxWeek;
+    const list = passedSundays();
+    const now = Number(Kyiv.today().slice(0, 4));
+    const groups = [...new Set(list.map((d) => Number(d.slice(0, 4))))];
+    $("run-week").innerHTML = groups
+      .map((y) => {
+        const all = Club.sundaysOfYear(y);
+        const opts = list
+          .filter((d) => d.startsWith(y + "-"))
+          .map((d) => {
+            const id = idOfDate(d);
+            const mark = runs.has(Club.runId(id.year, id.week)) ? "✓ " : "";
+            return `<option value="${d}"${d === sunday ? " selected" : ""}>${mark}№${all.indexOf(d) + 1} · ${Club.formatDate(d)} ${y}</option>`;
+          });
+        return `<optgroup label="Сезон ${y}${y < now ? " (архів)" : ""}">${opts.join("")}</optgroup>`;
+      })
+      .join("");
+    const at = list.indexOf(sunday);
+    $("run-prev").disabled = at >= list.length - 1;
+    $("run-next").disabled = at <= 0;
+  }
+
+  function pickSunday(date) {
+    sunday = date;
+    ({ year, week } = idOfDate(date));
+    renderWeekSelect();
+    openRun();
+    renderSummary();
   }
 
   function openRun() {
@@ -270,7 +298,7 @@
       renderWeekSelect();
       openRun();
       renderSummary();
-      toast(`✓ Тиждень ${week}: ${checked.size} ${Club.plural(checked.size, "учасник", "учасники", "учасників")}`);
+      toast(`✓ ${Club.formatDate(sunday)}: ${checked.size} ${Club.plural(checked.size, "учасник", "учасники", "учасників")}`);
     } catch (e) {
       status("run-status", "Не вдалося зберегти 😕 Перевірте, чи є у вас права адміна.", true);
     }
@@ -278,7 +306,7 @@
 
   async function deleteRun() {
     const id = Club.runId(year, week);
-    if (!confirm(`Видалити пробіжку тижня ${week}? Відмітки цієї неділі зникнуть.`)) return;
+    if (!confirm(`Видалити пробіжку ${Club.formatDate(sunday)}? Відмітки цієї неділі зникнуть.`)) return;
     const batch = db.batch();
     batch.delete(db.collection("runs").doc(id));
     batch.update(publicDoc(), new firebase.firestore.FieldPath("runs", id), FV.delete(), "updatedAt", FV.serverTimestamp());
@@ -298,14 +326,15 @@
 
   function renderAthletes() {
     const counts = new Map();
-    runs.forEach((r) => r.present.forEach((id) => counts.set(id, (counts.get(id) || 0) + 1)));
+    const season = Number(Kyiv.today().slice(0, 4));
+    runs.forEach((r) => Club.seasonOf(r) === season && r.present.forEach((id) => counts.set(id, (counts.get(id) || 0) + 1)));
     $("ath-list").innerHTML = athletes.length
       ? athletes
           .map(
             (a) => `<li class="adm-athlete${a.active ? "" : " is-inactive"}">
               <div>
                 <b>${escapeHtml(a.name)}</b>
-                <small>${escapeHtml(a.emoji)} ${escapeHtml(a.persona)} · пробіжок: ${counts.get(a.id) || 0}${a.active ? "" : " · вибув"}</small>
+                <small>${escapeHtml(a.emoji)} ${escapeHtml(a.persona)} · пробіжок ${season}: ${counts.get(a.id) || 0}${a.active ? "" : " · вибув"}</small>
               </div>
               <span class="adm-athlete__acts">
                 <button class="link" data-rename="${a.id}" type="button">змінити</button>
@@ -817,6 +846,7 @@
       rows.forEach((r) => r.slice(FIRST_WEEK_COL).forEach((v, i) => String(v).trim() === "1" && (held = Math.max(held, i + 1))));
       const theory = rows.length ? parseInt(rows[0][2], 10) : NaN;
       if (theory > 0 && theory <= 53) held = Math.max(held, theory);
+      held = Math.min(held, Club.sundaysOfYear(FIRST_SEASON).length); // 3 січня 2027 — вже новий сезон
       const people = rows.map((r) => ({
         name: String(r[1]).trim().replace(/\s+/g, " "),
         weeks: r.slice(FIRST_WEEK_COL, FIRST_WEEK_COL + held).map((v) => String(v).trim() === "1"),
@@ -824,10 +854,10 @@
       const marks = people.reduce((n, p) => n + p.weeks.filter(Boolean).length, 0);
       const known = new Set(athletes.map((a) => a.name.toLowerCase()));
       const fresh = people.filter((p) => !known.has(p.name.toLowerCase())).length;
-      const overlap = [...Array(held)].filter((_, i) => runs.has(Club.runId(year, i + 1))).length;
+      const overlap = [...Array(held)].filter((_, i) => runs.has(Club.runId(FIRST_SEASON, i + 1))).length;
       preview = { people, held };
       $("sheet-preview-text").innerHTML =
-        `Знайдено атлетів: <b>${people.length}</b> (нових: ${fresh}), неділь ${year} року: <b>${held}</b>, відміток: <b>${marks}</b>.` +
+        `Знайдено атлетів: <b>${people.length}</b> (нових: ${fresh}), неділь ${FIRST_SEASON} року: <b>${held}</b>, відміток: <b>${marks}</b>.` +
         (overlap ? `<br><b>Увага:</b> ${overlap} з цих неділь уже є в адмінці — їхні відмітки буде замінено даними з таблиці (кілометри збережуться).` : "");
       $("sheet-preview-box").hidden = false;
       status("sheet-import-status", "");
@@ -850,10 +880,10 @@
     }
     const newRuns = new Map();
     for (let w = 1; w <= preview.held; w++) {
-      const id = Club.runId(year, w);
+      const id = Club.runId(FIRST_SEASON, w);
       const old = runs.get(id);
       const present = preview.people.filter((p) => p.weeks[w - 1]).map((p) => byName.get(p.name.toLowerCase()).id);
-      newRuns.set(id, { date: Club.sundayOf(year, w), km: old && typeof old.km === "number" ? old.km : null, present, updatedBy: user.email, updatedAt: FV.serverTimestamp() });
+      newRuns.set(id, { date: Club.sundayOf(FIRST_SEASON, w), km: old && typeof old.km === "number" ? old.km : null, present, updatedBy: user.email, updatedAt: FV.serverTimestamp() });
     }
     const pub = { athletes: {}, runs: {}, updatedAt: FV.serverTimestamp() };
     newAthletes.forEach((a) => (pub.athletes[a.id] = publicAthlete(a)));
@@ -885,38 +915,45 @@
       const pub = { athletes: {}, runs: {} };
       athletes.forEach((a) => (pub.athletes[a.id] = publicAthlete(a)));
       runs.forEach((r, id) => (pub.runs[id] = publicRun(r)));
-      const s = Club.stats(pub);
-      const yearRuns = s.runs.filter((r) => r.year === year);
-      const weeks = Club.weeksInYear(year);
-      const lastWeek = yearRuns.length ? yearRuns[yearRuns.length - 1].week : 0;
+      // Сезон вибраної неділі. 2026 — у свої давні аркуші, кожен наступний — у нові, щоб не затерти архів
+      const season = Number(sunday.slice(0, 4));
+      const first = season === FIRST_SEASON;
+      const tab = first ? SHEET.tab : String(season);
+      const kmTab = first ? SHEET.kmTab : `${SHEET.kmTab} ${season}`;
+      const s = Club.stats(Club.season(pub, season));
+      const yearRuns = s.runs;
+      const sundays = Club.sundaysOfYear(season);
       const held = yearRuns.length;
-      const presentIn = new Map(yearRuns.map((r) => [r.week, new Set(r.present)]));
-      const header = ["№", "ПІБ атлета", "Теоретична кількість пробіжок", "Фактична кількість пробіжок", "% ефективності", ...Array.from({ length: weeks }, (_, i) => String(i + 1))];
+      const presentIn = new Map(yearRuns.map((r) => [r.date, new Set(r.present)]));
+      const lastDay = held ? yearRuns[held - 1].date : "";
+      const header = ["№", "ПІБ атлета", "Теоретична кількість пробіжок", "Фактична кількість пробіжок", "% ефективності",
+        ...sundays.map((d, i) => (first ? String(i + 1) : `${d.slice(8)}.${d.slice(5, 7)}`))];
       const list = athletes.filter((a) => a.active || yearRuns.some((r) => r.present.includes(a.id)));
       const body = list.map((a, i) => {
-        const marks = Array.from({ length: weeks }, (_, w) => (w + 1 > lastWeek ? "" : presentIn.has(w + 1) ? (presentIn.get(w + 1).has(a.id) ? 1 : 0) : ""));
+        const marks = sundays.map((d) => (d > lastDay ? "" : presentIn.has(d) ? (presentIn.get(d).has(a.id) ? 1 : 0) : ""));
         const fact = marks.filter((m) => m === 1).length;
         return [i + 1, a.name, held, fact, held ? Math.round((fact / held) * 100) + "%" : "0%", ...marks];
       });
 
-      await sheetsApi(`/values/${range(SHEET.tab, "A1:BE300")}:clear`, { method: "POST", body: "{}" });
-      await sheetsApi(`/values/${range(SHEET.tab, "A1")}?valueInputOption=USER_ENTERED`, {
+      const meta = await sheetsApi("?fields=sheets.properties.title");
+      const missing = [tab, kmTab].filter((t) => !meta.sheets.some((sh) => sh.properties.title === t));
+      if (missing.length) {
+        await sheetsApi(":batchUpdate", { method: "POST", body: JSON.stringify({ requests: missing.map((title) => ({ addSheet: { properties: { title } } })) }) });
+      }
+      await sheetsApi(`/values/${range(tab, "A1:BE300")}:clear`, { method: "POST", body: "{}" });
+      await sheetsApi(`/values/${range(tab, "A1")}?valueInputOption=USER_ENTERED`, {
         method: "PUT",
         body: JSON.stringify({ values: [header, ...body] }),
       });
 
       // Кілометри — на окремому аркуші, щоб не ламати структуру основного
-      const meta = await sheetsApi("?fields=sheets.properties.title");
-      if (!meta.sheets.some((sh) => sh.properties.title === SHEET.kmTab)) {
-        await sheetsApi(":batchUpdate", { method: "POST", body: JSON.stringify({ requests: [{ addSheet: { properties: { title: SHEET.kmTab } } }] }) });
-      }
       const kmRows = [["Тиждень", "Дата", "Км пробіжки", "Учасників", "Км клубу"]];
       yearRuns.forEach((r) => kmRows.push([r.week, r.date, r.km === null ? "" : r.km, r.count, r.km === null ? "" : Math.round(r.km * r.count * 10) / 10]));
       kmRows.push(["Разом", "", "", yearRuns.reduce((n, r) => n + r.count, 0), Math.round(yearRuns.reduce((n, r) => n + (r.km || 0) * r.count, 0) * 10) / 10]);
-      await sheetsApi(`/values/${range(SHEET.kmTab, "A1:E400")}:clear`, { method: "POST", body: "{}" });
-      await sheetsApi(`/values/${range(SHEET.kmTab, "A1")}?valueInputOption=USER_ENTERED`, { method: "PUT", body: JSON.stringify({ values: kmRows }) });
+      await sheetsApi(`/values/${range(kmTab, "A1:E400")}:clear`, { method: "POST", body: "{}" });
+      await sheetsApi(`/values/${range(kmTab, "A1")}?valueInputOption=USER_ENTERED`, { method: "PUT", body: JSON.stringify({ values: kmRows }) });
 
-      status("sheet-export-status", `✓ Вивантажено о ${new Date().toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" })}. Атлетів: ${list.length}, неділь: ${held}.`);
+      status("sheet-export-status", `✓ Вивантажено о ${new Date().toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" })}. Сезон ${season}, аркуш «${tab}». Атлетів: ${list.length}, неділь: ${held}.`);
     } catch (e) {
       status("sheet-export-status", sheetError(e), true);
     }
@@ -944,21 +981,14 @@
     if (btn.dataset.pane === "users") loadUsers();
   });
 
-  $("run-week").addEventListener("change", () => {
-    week = Number($("run-week").value);
-    renderWeekSelect();
-    openRun();
-  });
-  $("run-prev").addEventListener("click", () => {
-    week--;
-    renderWeekSelect();
-    openRun();
-  });
-  $("run-next").addEventListener("click", () => {
-    week++;
-    renderWeekSelect();
-    openRun();
-  });
+  $("run-week").addEventListener("change", () => pickSunday($("run-week").value));
+  const step = (n) => {
+    const list = passedSundays(); // від найновішої
+    const next = list[list.indexOf(sunday) + n];
+    if (next) pickSunday(next);
+  };
+  $("run-prev").addEventListener("click", () => step(1));
+  $("run-next").addEventListener("click", () => step(-1));
   $("run-list").addEventListener("change", (e) => {
     const box = e.target.closest("[data-id]");
     if (!box) return;

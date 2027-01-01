@@ -22,9 +22,9 @@
 
   let mine = null;
 
-  async function colRef() {
+  async function colRef(y) {
     const { db } = await Leaderboard.connect();
-    return db.collection("yearKm").doc(String(year())).collection("members");
+    return db.collection("yearKm").doc(String(y || year())).collection("members");
   }
 
   async function ref() {
@@ -203,9 +203,10 @@
     if (!box) return;
     box.hidden = !linked();
     if (!linked()) return;
-    box.innerHTML = `<h3 class="club-year__title">🏅 Рейтинг Titan Premium: пробіг за ${year()} рік</h3><p class="leaders__empty">Завантажую…</p>`;
+    const shown = window.ClubUI ? ClubUI.season() : year();
+    box.innerHTML = `<h3 class="club-year__title">🏅 Рейтинг Titan Premium: пробіг за ${shown} рік</h3><p class="leaders__empty">Завантажую…</p>`;
     try {
-      const [snap, names] = await Promise.all([(await colRef()).get(), Account.athleteNames()]);
+      const [snap, names] = await Promise.all([(await colRef(shown)).get(), Account.athleteNames()]);
       const rows = snap.docs
         .map((d) => ({ id: d.id, ...d.data() }))
         .filter((r) => r.total > 0)
@@ -226,7 +227,7 @@
             .join("")
         : '<li class="leaders__empty">Поки порожньо. Додай свій пробіг у профілі! 🏃</li>';
       const total = rows.reduce((s, r) => s + r.total, 0);
-      box.innerHTML = `<h3 class="club-year__title">🏅 Рейтинг Titan Premium: пробіг за ${year()} рік</h3>
+      box.innerHTML = `<h3 class="club-year__title">🏅 Рейтинг Titan Premium: пробіг за ${shown} рік</h3>
         <p class="muted small-left">Цю таблицю бачать лише учасники Titan Premium. Цифри вносять самі учасники, адміни перевіряють їх вручну (✅ — підтверджено).${rows.length ? ` Разом клуб: <b>${fmt(total)} км</b>.` : ""}</p>
         <ul class="leaders">${list}</ul>`;
     } catch (e) {
@@ -250,5 +251,5 @@
   );
   if (window.Account) Account.onChange(update);
 
-  window.YearKm = { year, parseKm, saveBase, addKm, undoLast };
+  window.YearKm = { year, parseKm, saveBase, addKm, undoLast, renderBoard };
 })();

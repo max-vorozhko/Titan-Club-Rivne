@@ -13,6 +13,24 @@
     return `<div class="stat"><span class="stat__val">${value}</span><span class="stat__lbl">${label}</span></div>`;
   }
 
+  const currentSeason = () => Number(Kyiv.today().slice(0, 4));
+  const rewardsOf = (year) => (window.REWARDS_ARCHIVE && window.REWARDS_ARCHIVE[year]) || window.REWARDS || [];
+  let picked = 0; // 0 = поточний сезон
+  const season = () => picked || currentSeason();
+  let last = null; // останні завантажені дані, щоб перемикати сезон без нового запиту
+
+  // Перемикач сезонів: поточний і ті, де є неділі
+  function seasonSwitch(pub) {
+    const now = currentSeason();
+    const years = new Set([now]);
+    Club.stats(pub).runs.forEach((r) => years.add(Club.seasonOf(r)));
+    const list = [...years].sort((a, b) => b - a);
+    $("club-season").hidden = list.length < 2;
+    $("club-season").innerHTML = list
+      .map((y) => `<button class="seg__btn${y === season() ? " is-active" : ""}" data-season="${y}" type="button">${y}${y < now ? " · архів" : ""}</button>`)
+      .join("");
+  }
+
   // Хто дивиться: прив'язаний учасник клубу бачить справжні імена, решта — вигаданих персонажів
   let viewerId = "";
   const who = (a) => `${a.emoji ? escapeHtml(a.emoji) + " " : ""}${escapeHtml(a.persona)}`;
@@ -42,7 +60,7 @@
     const bars = runs
       .map((r, i) => {
         const h = Math.max(4, Math.round((r.count / max) * 100));
-        const info = `Тиждень ${r.week} · ${Club.formatDate(r.date)}: ${people(r.count)}${r.km !== null ? ` · ${num(r.km)} км` : ""}`;
+        const info = `${Club.formatDate(r.date)}: ${people(r.count)}${r.km !== null ? ` · ${num(r.km)} км` : ""}`;
         return `<button class="club-bar${i === runs.length - 1 ? " is-last" : ""}" type="button" data-info="${escapeHtml(info)}" aria-label="${escapeHtml(info)}"><span style="height:${h}%"></span><i>${r.count}</i></button>`;
       })
       .join("");
@@ -57,7 +75,7 @@
 
   // «Шлях марафону»: скільки учасників уже дійшли до кожної нагороди за рік
   function rewards(athletes, year) {
-    const list = window.REWARDS || [];
+    const list = rewardsOf(year);
     if (!list.length) return "";
     const total = athletes.filter((a) => a.active || a.yearCount > 0).length;
     return `
@@ -95,7 +113,7 @@
               <span class="club-heat__cells">${runs
                 .map((r, i) => {
                   const on = sets[i].has(a.id);
-                  return `<button class="club-cell${on ? " on" : ""}" type="button" data-info="${escapeHtml(`${whoText(a)} · тиждень ${r.week}, ${Club.formatDate(r.date)}: ${on ? "був ✓" : "не був"}`)}"></button>`;
+                  return `<button class="club-cell${on ? " on" : ""}" type="button" data-info="${escapeHtml(`${whoText(a)} · ${Club.formatDate(r.date)}: ${on ? "був ✓" : "не був"}`)}"></button>`;
                 })
                 .join("")}</span>
             </div>`
@@ -111,7 +129,12 @@
     const list = athletes
       .filter((a) => a.active || a.yearCount > 0)
       .sort((a, b) => b.yearCount - a.yearCount || a.persona.localeCompare(b.persona, "uk"));
+    const year = season();
     const next = (n) => {
+      if (year < currentSeason()) {
+        const got = rewardsOf(year).filter((r) => n >= r.runs).pop();
+        return got ? `${got.icon} ${escapeHtml(got.name)}` : "без нагороди";
+      }
       const r = window.nextReward ? window.nextReward(n) : null;
       return r ? `${r.icon} ${escapeHtml(r.name)} · ще ${r.runs - n}` : "🏁 усі нагороди";
     };
@@ -165,7 +188,8 @@
     const me = s.athletes.find((a) => a.id === viewerId);
     if (!me) return "";
     const place = s.athletes.filter((a) => a.yearCount > me.yearCount).length + 1;
-    const next = window.nextReward ? window.nextReward(me.yearCount) : null;
+    const archive = year < currentSeason();
+    const next = !archive && window.nextReward ? window.nextReward(me.yearCount) : null;
     return `
       <h3 class="profile__sub">Мої неділі · ${year}</h3>
       <div class="stats club-tiles">
@@ -174,7 +198,7 @@
         ${tile(me.streak, "поспіль зараз")}
         ${tile(`#${place}`, `місце з ${s.athletes.filter((a) => a.yearCount > 0).length}`)}
       </div>
-      <p class="muted small-left">${next ? `До нагороди «${escapeHtml(next.name)}» ${next.icon} ще ${next.runs - me.yearCount} ${plural(next.runs - me.yearCount, "пробіжка", "пробіжки", "пробіжок")}.` : "Ти отримав усі нагороди програми 🏁"}</p>`;
+      <p class="muted small-left">${next ? `До нагороди «${escapeHtml(next.name)}» ${next.icon} ще ${next.runs - me.yearCount} ${plural(next.runs - me.yearCount, "пробіжка", "пробіжки", "пробіжок")}.` : archive ? `Сезон ${year} завершено.` : "Ти отримав усі нагороди програми 🏁"}</p>`;
   }
 
   function render(pub, names, meId) {
@@ -190,16 +214,16 @@
     $("club-lead").textContent = viewerId
       ? "Відвідуваність недільних пробіжок Titan Club Rivne. Ти бачиш справжні імена, бо ти в клубі."
       : "Відвідуваність недільних пробіжок Titan Club Rivne. Щоб зберегти приватність, імена замінені на вигаданих персонажів.";
-    const s = Club.stats(pub);
+    seasonSwitch(pub);
+    const year = season();
+    const s = Club.stats(Club.season(pub, year));
     if (!s.held) {
-      $("club-body").innerHTML = EmptyState.html("🏃", "Ще немає відмічених неділь", "Після першої недільної пробіжки тут з'явиться статистика клубу.");
+      $("club-body").innerHTML =
+        EmptyState.html("🏃", `Сезон ${year} починається`, "Облік почався з нуля. Після першої відміченої неділі тут з'явиться статистика.") + rewards(s.athletes, year);
       return;
     }
-    // Нагороди, графік і карта — за поточний (останній) рік програми
-    const year = Club.seasonOf(s.runs[s.runs.length - 1]);
-    const yearRuns = s.runs.filter((r) => Club.seasonOf(r) === year);
-    const yearSets = yearRuns.map((r) => new Set(r.present));
-    s.athletes.forEach((a) => (a.yearCount = yearSets.filter((set) => set.has(a.id)).length));
+    const yearRuns = s.runs;
+    s.athletes.forEach((a) => (a.yearCount = a.count));
 
     const record = s.runs.reduce((m, r) => (r.count > m.count ? r : m), s.runs[0]);
     const active = s.athletes.filter((a) => a.count > 0);
@@ -214,7 +238,7 @@
         ${tile(s.held, plural(s.held, "неділя", "неділі", "неділь"))}
         ${tile(hasKm ? num(s.clubKm) : "—", "км разом")}
         ${tile(num(s.avg), "у середньому")}
-        ${tile(record.count, `рекорд · тиждень ${record.week}`)}
+        ${tile(record.count, `рекорд · ${Club.formatDate(record.date)}`)}
       </div>
       ${viewerId ? mine(s, year, yearRuns.length) : ""}
       ${rewards(s.athletes, year)}
@@ -265,7 +289,8 @@
           }
         } catch (e) {}
       }
-      render(snap.exists ? snap.data() : null, names, meId);
+      last = [snap.exists ? snap.data() : null, names, meId];
+      render(...last);
     } catch (e) {
       $("club-body").innerHTML = EmptyState.html("😕", "Не вдалося завантажити", "Перевір з'єднання й спробуй ще раз.", "club");
     } finally {
@@ -282,11 +307,19 @@
     $(cls === "club-bar" ? "club-chart-info" : "club-heat-info").textContent = el.dataset.info;
   });
 
+  $("club-season").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-season]");
+    if (!b || !last) return;
+    picked = Number(b.dataset.season) === currentSeason() ? 0 : Number(b.dataset.season);
+    render(...last);
+    if (window.YearKm) YearKm.renderBoard();
+  });
+
   document.querySelectorAll(".tabs__btn").forEach((btn) =>
     btn.addEventListener("click", () => {
       if (btn.dataset.tab === "club") load();
     })
   );
 
-  window.ClubUI = { load, render };
+  window.ClubUI = { load, render, season };
 })();
