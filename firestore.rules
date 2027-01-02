@@ -290,6 +290,34 @@ service cloud.firestore {
             && n.added < r.added && n.added >= 0 && n.log.size() < r.log.size());
     }
 
+    // ---------- Titan Premium: внески, видані нагороди, дні народження ----------
+    // premium/{сезон}/members/{athleteId}: пише лише адмін; учасник читає тільки свій документ.
+    // Наявність документа = людина в Premium цього сезону. since — з якого місяця платить.
+    match /premium/{year}/members/{athleteId} {
+      allow get: if isClubAdmin() || athleteId == memberAthlete();
+      allow list, delete: if isClubAdmin();
+      allow create, update: if isClubAdmin() && year.matches('^[0-9]{4}$')
+        && request.resource.data.keys().hasOnly(['since', 'paid', 'given', 'updatedBy', 'updatedAt'])
+        && request.resource.data.since is int && request.resource.data.since >= 1 && request.resource.data.since <= 12
+        && request.resource.data.paid is list && request.resource.data.paid.size() <= 12
+        && request.resource.data.paid.hasOnly([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
+        && request.resource.data.given is list && request.resource.data.given.size() <= 12
+        && request.resource.data.given.hasOnly(['5', '15', '25', '35', '45', 'bday', 'km1000', 'marathon', 'ultra'])
+        && request.resource.data.updatedBy == verifiedEmail()
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    // День народження (лише день і місяць): свій вносить учасник, бачить і виправляє ще адмін
+    match /birthdays/{athleteId} {
+      allow get: if isClubAdmin() || athleteId == memberAthlete();
+      allow list, delete: if isClubAdmin();
+      allow create, update: if (isClubAdmin() || athleteId == memberAthlete())
+        && request.resource.data.keys().hasOnly(['d', 'm', 'updatedAt'])
+        && request.resource.data.d is int && request.resource.data.d >= 1 && request.resource.data.d <= 31
+        && request.resource.data.m is int && request.resource.data.m >= 1 && request.resource.data.m <= 12
+        && request.resource.data.updatedAt == request.time;
+    }
+
     // ---------- Новорічний забіг 1 січня: реєстрація (js/newyear.js, admin.html → «Забіг 1.01») ----------
     // nyRun/{рік}/regs/{id}. Заявку створює будь-хто (анонімний профіль пристрою), лише від свого uid.
     // Бачить свої заявки лише той самий пристрій (запит where uid == свій), усі — адміни клубу.

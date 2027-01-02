@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@200;400;500;600;700;800;900&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
   <!-- ?v=N: збільшуйте при кожному релізі, щоб браузери не брали старі файли з кешу -->
-  <link rel="stylesheet" href="css/style.css?v=67">
+  <link rel="stylesheet" href="css/style.css?v=68">
 </head>
 <body class="is-home">
   <header class="topbar">
@@ -64,11 +64,13 @@
           <span class="ny-home__txt"><b>Новорічний забіг · 1 січня</b><small id="ny-home-sub">27 або 10 км</small></span>
           <span class="ny-home__go" aria-hidden="true">›</span>
         </button>
-        <button class="member" id="member-card" data-go="club" type="button" hidden>
+        <button class="member" id="member-card" data-go="profile" type="button" hidden>
           <span class="member__lbl">Мої недільні пробіжки · <span id="member-year"></span></span>
           <b class="member__num" id="member-count">0</b>
           <span class="member__next" id="member-next"></span>
           <span class="today__bar"><i id="member-bar"></i></span>
+          <span class="member__due" id="member-due" hidden></span>
+          <span class="member__debt" id="member-debt" hidden></span>
         </button>
         <div class="home__label"><span>Клуб</span></div>
         <div class="home-rows">
@@ -678,6 +680,9 @@
           <div class="account__btn" id="account-btn"></div>
         </div>
 
+        <!-- Titan Premium: внески, нагороди, день народження (js/member.js) -->
+        <div class="yearkm fees" id="fees" hidden></div>
+
         <!-- Пробіг з початку року: лише для учасників Titan Premium (прив'язаних адміном) -->
         <div class="yearkm" id="yearkm" hidden>
           <h3 class="yearkm__title">🏃 Мій пробіг у <span id="yk-year"></span> році</h3>
@@ -827,31 +832,32 @@
     <button class="bnav__btn" data-nav="profile" type="button"><i>👤</i>Профіль</button>
   </nav>
 
-  <script src="js/config.js?v=67"></script>
-  <script src="js/kyiv.js?v=67"></script>
-  <script src="js/analytics.js?v=67"></script>
-  <script src="js/errors.js?v=67"></script>
-  <script src="js/leaderboard.js?v=67"></script>
-  <script src="js/share.js?v=67"></script>
-  <script src="js/avatar.js?v=67"></script>
-  <script src="js/profile.js?v=67"></script>
-  <script src="js/rewards.js?v=67"></script>
-  <script src="js/game.js?v=67"></script>
-  <script src="js/app.js?v=67"></script>
-  <script src="js/sunday.js?v=67"></script>
-  <script src="js/sunday-ui.js?v=67"></script>
-  <script src="js/trail.js?v=67"></script>
-  <script src="js/trail-ui.js?v=67"></script>
-  <script src="js/draw.js?v=67"></script>
-  <script src="js/profile-ui.js?v=67"></script>
-  <script src="js/account.js?v=67"></script>
-  <script src="js/yearkm.js?v=67"></script>
-  <script src="js/photo.js?v=67"></script>
-  <script src="js/club.js?v=67"></script>
-  <script src="js/club-ui.js?v=67"></script>
-  <script src="js/pwa.js?v=67"></script>
-  <script src="js/newyear.js?v=67"></script>
-  <script src="js/today.js?v=67"></script>
-  <script src="js/member.js?v=67"></script>
+  <script src="js/config.js?v=68"></script>
+  <script src="js/kyiv.js?v=68"></script>
+  <script src="js/analytics.js?v=68"></script>
+  <script src="js/errors.js?v=68"></script>
+  <script src="js/leaderboard.js?v=68"></script>
+  <script src="js/share.js?v=68"></script>
+  <script src="js/avatar.js?v=68"></script>
+  <script src="js/profile.js?v=68"></script>
+  <script src="js/rewards.js?v=68"></script>
+  <script src="js/premium.js?v=68"></script>
+  <script src="js/game.js?v=68"></script>
+  <script src="js/app.js?v=68"></script>
+  <script src="js/sunday.js?v=68"></script>
+  <script src="js/sunday-ui.js?v=68"></script>
+  <script src="js/trail.js?v=68"></script>
+  <script src="js/trail-ui.js?v=68"></script>
+  <script src="js/draw.js?v=68"></script>
+  <script src="js/profile-ui.js?v=68"></script>
+  <script src="js/account.js?v=68"></script>
+  <script src="js/yearkm.js?v=68"></script>
+  <script src="js/photo.js?v=68"></script>
+  <script src="js/club.js?v=68"></script>
+  <script src="js/club-ui.js?v=68"></script>
+  <script src="js/pwa.js?v=68"></script>
+  <script src="js/newyear.js?v=68"></script>
+  <script src="js/today.js?v=68"></script>
+  <script src="js/member.js?v=68"></script>
 </body>
 </html>

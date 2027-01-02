@@ -183,7 +183,8 @@
     renderWeekSelect();
     openRun();
     renderSummary();
-    renderAthletes();
+    renderPeople();
+    loadPeople();
   }
 
   // Публічна версія пробіжки: лише ідентифікатори атлетів, без імен і без того, хто вносив
@@ -274,7 +275,7 @@
             </label></li>`
           )
           .join("")
-      : '<li class="muted">Ще немає атлетів. Додайте їх у вкладці «Атлети» або імпортуйте з таблиці.</li>';
+      : '<li class="muted">Ще немає атлетів. Додайте їх у вкладці «Учасники».</li>';
     $("run-count").textContent = `${checked.size} з ${list.length}`;
   }
 
@@ -318,28 +319,181 @@
     }
   }
 
-  // ---------- Атлети ----------
+  // ---------- Учасники: внески, нагороди, пробіг, вхід через Google ----------
 
-  function renderAthletes() {
+  const season = () => Number(Kyiv.today().slice(0, 4));
+  const premiumCol = () => db.collection("premium").doc(String(season())).collection("members");
+  const ykCol = () => db.collection("yearKm").doc(String(season())).collection("members");
+  const kmFmt = (n) => (Math.round(n * 10) / 10).toLocaleString("uk-UA", { maximumFractionDigits: 1 });
+  let logins = []; // [{uid, email, displayName, nick, lastSeen, athleteId}]
+  let ykDocs = new Map();
+  let fees = new Map(); // athleteId → документ Premium поточного сезону
+  let birthdays = new Map();
+  let openId = "";
+  let filter = "all";
+
+  async function loadPeople() {
+    const map = (snap) => new Map(snap.docs.map((d) => [d.id, d.data()]));
+    const failed = [];
+    const read = async (label, query, apply) => {
+      try {
+        apply(await query.get());
+      } catch (e) {
+        failed.push(label);
+      }
+    };
+    await Promise.all([
+      read("входи", db.collection("logins"), (snap) => {
+        logins = snap.docs
+          .map((d) => ({ uid: d.id, ...d.data() }))
+          .sort((a, b) => (b.lastSeen && a.lastSeen ? b.lastSeen.toMillis() - a.lastSeen.toMillis() : 0));
+      }),
+      read("пробіг", ykCol(), (s) => (ykDocs = map(s))),
+      read("внески", premiumCol(), (s) => (fees = map(s))),
+      read("дні народження", db.collection("birthdays"), (s) => (birthdays = map(s))),
+    ]);
+    status("ppl-status", failed.length ? `Не вдалося завантажити: ${failed.join(", ")} 😕 Перевірте, чи опубліковані нові правила Firestore.` : "", !!failed.length);
+    renderPeople();
+  }
+
+  // Усе про одну людину для списку й картки
+  function personInfo(a, counts) {
+    const fee = fees.get(a.id);
+    const km = ykDocs.get(a.id);
+    const birthday = birthdays.get(a.id);
+    const runsCount = counts.get(a.id) || 0;
+    return {
+      a,
+      fee,
+      km,
+      birthday,
+      runsCount,
+      debt: Premium.debt(fee, season()),
+      due: Premium.due(fee, { season: season(), runs: runsCount, km: km ? km.total : 0, birthday }),
+      unchecked: !!km && km.total > 0 && !(km.verifiedKm !== undefined && Math.abs(km.verifiedKm - km.total) < 0.05),
+      logins: logins.filter((l) => l.athleteId === a.id),
+    };
+  }
+
+  function renderPeople() {
     const counts = new Map();
-    const season = Number(Kyiv.today().slice(0, 4));
-    runs.forEach((r) => Club.seasonOf(r) === season && r.present.forEach((id) => counts.set(id, (counts.get(id) || 0) + 1)));
-    $("ath-list").innerHTML = athletes.length
-      ? athletes
-          .map(
-            (a) => `<li class="adm-athlete${a.active ? "" : " is-inactive"}">
-              <div>
-                <b>${escapeHtml(a.name)}</b>
-                <small>${escapeHtml(a.emoji)} ${escapeHtml(a.persona)} · пробіжок ${season}: ${counts.get(a.id) || 0}${a.active ? "" : " · вибув"}</small>
-              </div>
-              <span class="adm-athlete__acts">
-                <button class="link" data-rename="${a.id}" type="button">змінити</button>
-                <button class="link" data-toggle="${a.id}" type="button">${a.active ? "вибув" : "повернути"}</button>
-              </span>
-            </li>`
-          )
-          .join("")
-      : '<li class="muted">Поки порожньо.</li>';
+    runs.forEach((r) => Club.seasonOf(r) === season() && r.present.forEach((id) => counts.set(id, (counts.get(id) || 0) + 1)));
+    const all = athletes.map((a) => personInfo(a, counts));
+    const debtors = all.filter((p) => p.debt.length);
+    const dueCount = all.reduce((n, p) => n + p.due.length, 0);
+    const unchecked = all.filter((p) => p.unchecked);
+    const unlinked = logins.filter((l) => !l.athleteId);
+
+    $("ppl-tiles").innerHTML = [["борг за внески", debtors.length], ["видати нагород", dueCount], ["км чекають ✓", unchecked.length], [`у Premium ${season()}`, all.filter((p) => p.fee).length]]
+      .map(([l, v]) => `<div class="stat"><span class="stat__val">${v}</span><span class="stat__lbl">${l}</span></div>`)
+      .join("");
+    $("ppl-tab").textContent = unlinked.length ? `Учасники (${unlinked.length})` : "Учасники";
+    $("ppl-filters").innerHTML = [["all", "Усі"], ["premium", "Premium"], ["debt", "Боржники"], ["due", "Видати"], ["km", "Км"]]
+      .map(([k, l]) => `<button class="seg__btn${filter === k ? " is-active" : ""}" data-filter="${k}" type="button">${l}</button>`)
+      .join("");
+
+    renderNewLogins(unlinked);
+
+    const q = $("ppl-search").value.trim().toLowerCase();
+    const match = { all: () => true, premium: (p) => p.fee, debt: (p) => p.debt.length, due: (p) => p.due.length, km: (p) => p.unchecked }[filter];
+    const list = all
+      .filter((p) => match(p) && (!q || [p.a.name, ...p.logins.map((l) => l.email)].some((t) => String(t).toLowerCase().includes(q))))
+      .sort((x, y) => Number(y.a.active) - Number(x.a.active) || x.a.name.localeCompare(y.a.name, "uk"));
+    $("ppl-list").innerHTML = list.length ? list.map(personRow).join("") : `<li class="muted">${athletes.length ? "Нікого не знайдено." : "Поки порожньо."}</li>`;
+  }
+
+  function personRow(p) {
+    const { a } = p;
+    const pill = p.debt.length
+      ? `<span class="pill pill--bad">борг ${p.debt.length} міс.</span>`
+      : p.due.length
+        ? `<span class="pill pill--warn">${p.due[0].icon} видати</span>`
+        : p.fee
+          ? '<span class="pill pill--ok">сплачено</span>'
+          : "";
+    const meta = [`неділь ${p.runsCount}`, p.km ? `${kmFmt(p.km.total)} км${p.unchecked ? " (чекає ✓)" : ""}` : "", a.active ? "" : "вибув"].filter(Boolean).join(" · ");
+    const open = openId === a.id;
+    return `<li class="person${a.active ? "" : " is-inactive"}${open ? " is-open" : ""}">
+      <button class="person__head" data-open="${a.id}" type="button" aria-expanded="${open}">
+        <span><b>${escapeHtml(a.name)}</b><small>${meta}</small></span>${pill}
+      </button>
+      ${open ? personCard(p) : ""}
+    </li>`;
+  }
+
+  function personCard(p) {
+    const { a, fee } = p;
+    const btn = (act, label, cls = "link", value = "") => `<button class="${cls}" type="button" data-act="${act}" data-id="${a.id}" data-value="${value}">${label}</button>`;
+
+    let premium;
+    if (!fee) {
+      premium = `<p class="muted">Не в Premium ${season()}: внески й нагороди не рахуються.</p>${btn("join", "Додати в Premium", "btn btn--small")}`;
+    } else {
+      const months = Premium.SHORT.map((m, i) => {
+        const n = i + 1;
+        const cls = fee.paid.includes(n) ? " is-paid" : p.debt.includes(n) ? " is-debt" : n < fee.since ? " is-off" : "";
+        return btn("pay", m, "month" + cls, n);
+      }).join("");
+      const since = Premium.MONTHS.map((m, i) => `<option value="${i + 1}"${fee.since === i + 1 ? " selected" : ""}>${m}</option>`).join("");
+      const debt = p.debt.length ? `<p class="person__debt">⚠ Борг: ${Premium.monthList(p.debt)} (${p.debt.length * Premium.FEE} грн)</p>` : '<p class="person__ok">✓ Боргу немає</p>';
+      const dueKeys = p.due.map((r) => r.key);
+      const rewards = [...window.REWARDS.map((r) => ({ key: String(r.runs), name: `${r.name} (${r.runs})`, icon: r.icon })), ...Premium.GIFTS]
+        .map((r) => {
+          const given = fee.given.includes(r.key);
+          const state = given ? "✓ видано" : dueKeys.includes(r.key) ? "чекає видачі" : "";
+          return `<li class="${given ? "is-given" : dueKeys.includes(r.key) ? "is-due" : ""}"><span>${r.icon} ${escapeHtml(r.name)}<small>${state}</small></span>${btn("give", given ? "скасувати" : "видати", "link", r.key)}</li>`;
+        })
+        .join("");
+      premium = `${debt}<p class="muted">Натисніть місяць, щоб відмітити оплату ${Premium.FEE} грн.</p><div class="months">${months}</div>
+        <label class="person__since">Платить з <select data-since="${a.id}">${since}</select></label>
+        <h3>Нагороди</h3>${p.debt.length && p.due.length ? '<p class="person__debt">Спершу внесок, потім нагорода.</p>' : ""}
+        <ul class="person__rewards">${rewards}</ul>
+        ${btn("leave", "прибрати з Premium", "link adm-danger")}`;
+    }
+
+    const km = p.km;
+    const kmText = km
+      ? `${kmFmt(km.total)} км (база ${kmFmt(km.base)} + додано ${kmFmt(km.added)}) · ${p.unchecked ? "не перевірено" : km.total ? "✅ підтверджено" : ""}`
+      : "ще не вносив(ла)";
+
+    const emails = p.logins.map((l) => `<p>✓ ${escapeHtml(l.email)} ${btn("unlink", "відв'язати", "link adm-danger", l.uid)}</p>`).join("");
+    const free = logins.filter((l) => !l.athleteId);
+    const linker = p.logins.length
+      ? ""
+      : free.length
+        ? `<div class="adm-user__act"><select class="adm-user__select" data-login-for="${a.id}" aria-label="Пошта"><option value="">Обрати пошту…</option>${free.map((l) => `<option value="${l.uid}">${escapeHtml(l.email)}</option>`).join("")}</select>${btn("link", "Прив'язати", "btn btn--small")}</div>`
+        : '<p class="muted">Попросіть увійти через Google у «Профілі», тоді пошта з\'явиться тут.</p>';
+
+    const bd = p.birthday ? `${String(p.birthday.d).padStart(2, "0")}.${String(p.birthday.m).padStart(2, "0")}` : "не вказано";
+
+    return `<div class="person__body">
+      <h3>Внески ${season()}</h3>${premium}
+      <h3>Пробіг ${season()}</h3><p>${kmText}</p>
+      <p class="person__acts">${p.unchecked ? btn("kmok", "✓ підтвердити") : ""}${btn("kmset", km ? "виправити" : "ввести")}</p>
+      <h3>День народження</h3><p>${bd} ${btn("bday", "змінити")}</p>
+      <h3>Вхід через Google</h3>${emails}${linker}
+      <p class="person__acts">${btn("rename", "змінити ім'я")}${btn("toggle", a.active ? "вибув із клубу" : "повернути в клуб")}</p>
+    </div>`;
+  }
+
+  // Нові входи через Google, які ще ні до кого не прив'язані
+  function renderNewLogins(unlinked) {
+    $("ppl-new").hidden = !unlinked.length;
+    $("ppl-new-count").textContent = unlinked.length;
+    $("usr-list").innerHTML = unlinked
+      .map((l) => {
+        const when = l.lastSeen && l.lastSeen.toDate ? l.lastSeen.toDate().toLocaleDateString("uk-UA", { day: "numeric", month: "short" }) : "";
+        const meta = [l.displayName, l.nick ? "нік у грі: " + l.nick : "", when ? "востаннє " + when : ""].filter(Boolean).map(escapeHtml).join(" · ");
+        const guess = guessAthlete(l);
+        const options = ['<option value="">Обрати учасника…</option>']
+          .concat(athletes.map((a) => `<option value="${a.id}"${guess && guess.id === a.id ? " selected" : ""}>${escapeHtml(a.name)}${a.active ? "" : " (вибув)"}</option>`))
+          .join("");
+        return `<li class="adm-user">
+          <div class="adm-user__who"><b>${escapeHtml(l.email)}</b><small>${meta}</small></div>
+          <div class="adm-user__act"><select class="adm-user__select" data-pick="${l.uid}" aria-label="Учасник клубу">${options}</select><button class="btn btn--small" data-link="${l.uid}" type="button">Прив'язати</button></div>
+        </li>`;
+      })
+      .join("");
   }
 
   async function writeAthlete(a) {
@@ -352,7 +506,7 @@
     if (i < 0) athletes.push(a);
     else athletes[i] = a;
     athletes.sort((x, y) => x.name.localeCompare(y.name, "uk"));
-    renderAthletes();
+    renderPeople();
     renderChecklist();
     renderSummary();
   }
@@ -372,10 +526,6 @@
     }
   }
 
-  // ---------- Входи через Google: прив'язка пошти до атлета ----------
-
-  let logins = []; // [{uid, email, displayName, nick, lastSeen, athleteId}]
-
   const words = (s) => String(s || "").toLowerCase().split(/[^a-zа-яіїєґ']+/i).filter((w) => w.length > 1);
 
   // Підказка: атлет, чиє ім'я найбільше збігається з іменем у Google чи з ніком у грі
@@ -389,124 +539,85 @@
     return best;
   }
 
-  async function loadUsers() {
-    try {
-      const snap = await db.collection("logins").get();
-      logins = snap.docs
-        .map((d) => ({ uid: d.id, ...d.data() }))
-        .sort((a, b) => (b.lastSeen && a.lastSeen ? b.lastSeen.toMillis() - a.lastSeen.toMillis() : 0));
-      renderUsers();
-    } catch (e) {
-      status("usr-status", "Не вдалося завантажити список 😕", true);
-    }
-  }
-
-  function renderUsers() {
-    const q = $("usr-search").value.trim().toLowerCase();
-    const unlinked = logins.filter((l) => !l.athleteId).length;
-    $("usr-tab").textContent = unlinked ? `Входи (${unlinked})` : "Входи";
-    const byId = new Map(athletes.map((a) => [a.id, a]));
-    const list = logins.filter((l) => !q || [l.email, l.displayName, l.nick].some((t) => String(t || "").toLowerCase().includes(q)));
-    $("usr-list").innerHTML = list.length
-      ? list
-          .map((l) => {
-            const when = l.lastSeen && l.lastSeen.toDate ? l.lastSeen.toDate().toLocaleDateString("uk-UA", { day: "numeric", month: "short" }) : "";
-            const meta = [l.displayName, l.nick ? "нік у грі: " + l.nick : "", when ? "востаннє " + when : ""].filter(Boolean).map(escapeHtml).join(" · ");
-            const linked = l.athleteId ? byId.get(l.athleteId) : null;
-            let action;
-            if (l.athleteId) {
-              action = `<span class="adm-user__linked">✓ ${escapeHtml(linked ? linked.name : "атлет видалений")}</span><button class="link adm-danger" data-unlink="${l.uid}" type="button">відв'язати</button>`;
-            } else {
-              const guess = guessAthlete(l);
-              const options = ['<option value="">Обрати учасника…</option>']
-                .concat(athletes.map((a) => `<option value="${a.id}"${guess && guess.id === a.id ? " selected" : ""}>${escapeHtml(a.name)}${a.active ? "" : " (вибув)"}</option>`))
-                .join("");
-              action = `<select class="adm-user__select" data-pick="${l.uid}" aria-label="Учасник клубу">${options}</select><button class="btn btn--small" data-link="${l.uid}" type="button">Прив'язати</button>`;
-            }
-            return `<li class="adm-user${l.athleteId ? " is-linked" : ""}">
-              <div class="adm-user__who"><b>${escapeHtml(l.email)}</b><small>${meta}</small></div>
-              <div class="adm-user__act">${action}</div>
-            </li>`;
-          })
-          .join("")
-      : '<li class="muted">Поки ніхто не входив через Google.</li>';
-  }
-
   async function linkUser(uid, athleteId) {
     const ref = db.collection("logins").doc(uid);
     const stamp = FV.serverTimestamp();
+    await ref.update(athleteId ? { athleteId, linkedAt: stamp, linkedBy: user.email } : { athleteId: FV.delete(), linkedAt: FV.delete(), linkedBy: FV.delete() });
+    const l = logins.find((x) => x.uid === uid);
+    if (l) l.athleteId = athleteId || "";
+    toast(athleteId ? "✓ Пошту прив'язано" : "Прив'язку знято");
+  }
+
+  async function saveFee(id, change) {
+    const cur = fees.get(id);
+    const next = { since: 1, paid: [], given: [], ...cur, ...change, updatedBy: user.email, updatedAt: FV.serverTimestamp() };
+    await premiumCol().doc(id).set(next);
+    fees.set(id, next);
+  }
+
+  const toggled = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+
+  // Дії в картці учасника
+  const ACTIONS = {
+    join: (id) => saveFee(id, { since: Number(Kyiv.today().slice(5, 7)) }),
+    async leave(id) {
+      if (!confirm("Прибрати з Premium? Відмітки про внески й видані нагороди за цей сезон зітруться.")) return;
+      await premiumCol().doc(id).delete();
+      fees.delete(id);
+    },
+    pay: (id, v) => saveFee(id, { paid: toggled(fees.get(id).paid, Number(v)).sort((a, b) => a - b) }),
+    give: (id, v) => saveFee(id, { given: toggled(fees.get(id).given, v) }),
+    async kmok(id) {
+      const total = ykDocs.get(id).total;
+      await ykCol().doc(id).update({ verifiedKm: total, verifiedAt: FV.serverTimestamp(), updatedAt: FV.serverTimestamp() });
+      ykDocs.set(id, { ...ykDocs.get(id), verifiedKm: total });
+    },
+    async kmset(id) {
+      const d = ykDocs.get(id);
+      const raw = window.prompt("Пробіг з початку року, км (замінить усі додавання й зніме підтвердження):", d ? String(d.total) : "");
+      if (raw === null) return;
+      const v = Math.round(Number(raw.replace(",", ".")) * 10) / 10;
+      if (!(v >= 0) || v > 30000) return toast("Введіть цифру в кілометрах");
+      const next = { base: v, added: 0, total: v, log: [], updatedAt: FV.serverTimestamp() };
+      await ykCol().doc(id).set(next);
+      ykDocs.set(id, next);
+    },
+    async bday(id) {
+      const b = birthdays.get(id);
+      const raw = window.prompt("День народження, день і місяць (напр. 05.03):", b ? `${b.d}.${b.m}` : "");
+      if (raw === null) return;
+      const [d, m] = raw.split(/[.\/ ]+/).map(Number);
+      if (!(Number.isInteger(d) && d >= 1 && d <= 31 && Number.isInteger(m) && m >= 1 && m <= 12)) return toast("Формат: 05.03");
+      const next = { d, m, updatedAt: FV.serverTimestamp() };
+      await db.collection("birthdays").doc(id).set(next);
+      birthdays.set(id, next);
+    },
+    async link(id) {
+      const pick = $("ppl-list").querySelector(`[data-login-for="${id}"]`);
+      if (!pick.value) return toast("Спершу оберіть пошту");
+      await linkUser(pick.value, id);
+    },
+    unlink: (id, uid) => linkUser(uid, null),
+    async rename(id) {
+      const a = athletes.find((x) => x.id === id);
+      const name = prompt("Прізвище та ім'я:", a.name);
+      if (!name || name.trim().length < 2) return;
+      await writeAthlete({ ...a, name: name.trim().replace(/\s+/g, " ") });
+    },
+    async toggle(id) {
+      const a = athletes.find((x) => x.id === id);
+      await writeAthlete({ ...a, active: !a.active });
+    },
+  };
+
+  async function act(fn) {
     try {
-      await ref.update(athleteId ? { athleteId, linkedAt: stamp, linkedBy: user.email } : { athleteId: FV.delete(), linkedAt: FV.delete(), linkedBy: FV.delete() });
-      const l = logins.find((x) => x.uid === uid);
-      if (l) l.athleteId = athleteId || "";
-      status("usr-status", athleteId ? "✓ Прив'язано. Учасник побачить справжні імена, коли відкриє «Клуб»." : "Прив'язку знято");
-      renderUsers();
+      await fn();
     } catch (e) {
-      status("usr-status", "Не вдалося зберегти 😕", true);
+      toast("Не вдалося зберегти 😕");
     }
+    renderPeople();
   }
-
-  // ---------- Пробіг за рік (Titan Premium) ----------
-
-  const ykYear = () => Number(Kyiv.today().slice(0, 4));
-  const ykCol = () => db.collection("yearKm").doc(String(ykYear())).collection("members");
-  let ykDocs = new Map();
-  const kmFmt = (n) => (Math.round(n * 10) / 10).toLocaleString("uk-UA", { maximumFractionDigits: 1 });
-
-  async function loadYearKm() {
-    $("yk-adm-year").textContent = ykYear();
-    try {
-      const snap = await ykCol().get();
-      ykDocs = new Map(snap.docs.map((d) => [d.id, d.data()]));
-      renderYearKm();
-    } catch (e) {
-      status("yk-adm-status", "Не вдалося завантажити 😕", true);
-    }
-  }
-
-  function renderYearKm() {
-    const rows = athletes
-      .filter((a) => a.active || ykDocs.has(a.id))
-      .map((a) => ({ a, d: ykDocs.get(a.id) }))
-      .sort((x, y) => (y.d ? y.d.total : -1) - (x.d ? x.d.total : -1));
-    $("yk-adm-list").innerHTML = rows
-      .map(({ a, d }) => {
-        if (!d) return `<li class="adm-athlete is-inactive"><div><b>${escapeHtml(a.name)}</b><small>не вносив(ла)</small></div><div class="adm-athlete__acts"><button class="link" data-yk-set="${a.id}" type="button">ввести</button></div></li>`;
-        const ok = d.verifiedKm !== undefined && Math.abs(d.verifiedKm - d.total) < 0.05;
-        const when = d.updatedAt && d.updatedAt.toDate ? d.updatedAt.toDate().toLocaleDateString("uk-UA", { day: "numeric", month: "short" }) : "";
-        const state = ok ? "✅ підтверджено" : d.verifiedKm !== undefined ? `⏳ підтверджено ${kmFmt(d.verifiedKm)} км, змінено` : "не перевірено";
-        return `<li class="adm-athlete">
-          <div><b>${escapeHtml(a.name)}</b><small>${kmFmt(d.total)} км (база ${kmFmt(d.base)} + додано ${kmFmt(d.added)}) · ${state}${when ? " · оновлено " + when : ""}</small></div>
-          <div class="adm-athlete__acts">${ok ? "" : `<button class="link" data-yk-ok="${a.id}" type="button">✓ підтвердити</button>`}<button class="link" data-yk-set="${a.id}" type="button">виправити</button></div>
-        </li>`;
-      })
-      .join("");
-  }
-
-  $("yk-adm-list").addEventListener("click", async (e) => {
-    const ok = e.target.closest("[data-yk-ok]");
-    const set = e.target.closest("[data-yk-set]");
-    try {
-      if (ok) {
-        const id = ok.dataset.ykOk;
-        const d = ykDocs.get(id);
-        await ykCol().doc(id).update({ verifiedKm: d.total, verifiedAt: FV.serverTimestamp(), updatedAt: FV.serverTimestamp() });
-        status("yk-adm-status", "✓ Підтверджено");
-      } else if (set) {
-        const id = set.dataset.ykSet;
-        const d = ykDocs.get(id);
-        const raw = window.prompt("Пробіг з початку року, км (замінить усі додавання й зніме підтвердження):", d ? String(d.total) : "");
-        if (raw === null) return;
-        const v = Math.round(Number(raw.replace(",", ".")) * 10) / 10;
-        if (!(v >= 0) || v > 30000) return status("yk-adm-status", "Введи цифру в кілометрах", true);
-        await ykCol().doc(id).set({ base: v, added: 0, total: v, log: [], updatedAt: FV.serverTimestamp() });
-        status("yk-adm-status", "✓ Збережено");
-      } else return;
-      loadYearKm();
-    } catch (err) {
-      status("yk-adm-status", "Не вдалося зберегти 😕", true);
-    }
-  });
 
   // ---------- Новорічний забіг 1 січня: заявки з застосунку (js/newyear.js) ----------
   // nyRun/{рік}/regs/{id}: дані учасника (лише читання) + поля адміна paid, paidAt, bib, kit, note.
@@ -849,11 +960,10 @@
     const btn = e.target.closest("[data-pane]");
     if (!btn) return;
     $("adm-tabs").querySelectorAll(".seg__btn").forEach((b) => b.classList.toggle("is-active", b === btn));
-    ["runs", "athletes", "users", "yearkm", "newyear", "codes"].forEach((p) => ($("pane-" + p).hidden = p !== btn.dataset.pane));
-    if (btn.dataset.pane === "yearkm") loadYearKm();
+    ["runs", "people", "newyear", "codes"].forEach((p) => ($("pane-" + p).hidden = p !== btn.dataset.pane));
+    if (btn.dataset.pane === "people") loadPeople();
     if (btn.dataset.pane === "newyear") loadNy();
     if (btn.dataset.pane === "codes") loadCodes();
-    if (btn.dataset.pane === "users") loadUsers();
   });
 
   $("run-week").addEventListener("change", () => pickSunday($("run-week").value));
@@ -885,34 +995,32 @@
     e.preventDefault();
     addAthlete($("ath-name").value);
   });
-  $("ath-list").addEventListener("click", async (e) => {
-    const renameId = e.target.dataset.rename;
-    const toggleId = e.target.dataset.toggle;
-    const a = athletes.find((x) => x.id === (renameId || toggleId));
-    if (!a) return;
-    const next = { ...a };
-    if (renameId) {
-      const name = prompt("Прізвище та ім'я:", a.name);
-      if (!name || name.trim().length < 2) return;
-      next.name = name.trim().replace(/\s+/g, " ");
-    } else next.active = !a.active;
-    try {
-      await writeAthlete(next);
-    } catch (err) {
-      status("ath-status", "Не вдалося зберегти 😕", true);
-    }
+  $("ppl-search").addEventListener("input", renderPeople);
+  $("ppl-filters").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-filter]");
+    if (!b) return;
+    filter = b.dataset.filter;
+    renderPeople();
   });
-
-  $("usr-search").addEventListener("input", renderUsers);
+  $("ppl-list").addEventListener("click", (e) => {
+    const head = e.target.closest("[data-open]");
+    if (head) {
+      openId = openId === head.dataset.open ? "" : head.dataset.open;
+      return renderPeople();
+    }
+    const b = e.target.closest("[data-act]");
+    if (b) act(() => ACTIONS[b.dataset.act](b.dataset.id, b.dataset.value));
+  });
+  $("ppl-list").addEventListener("change", (e) => {
+    const sel = e.target.closest("[data-since]");
+    if (sel) act(() => saveFee(sel.dataset.since, { since: Number(sel.value) }));
+  });
   $("usr-list").addEventListener("click", (e) => {
     const link = e.target.closest("[data-link]");
-    if (link) {
-      const pick = $("usr-list").querySelector(`[data-pick="${link.dataset.link}"]`);
-      if (!pick.value) return status("usr-status", "Спершу оберіть учасника клубу", true);
-      return linkUser(link.dataset.link, pick.value);
-    }
-    const un = e.target.closest("[data-unlink]");
-    if (un) linkUser(un.dataset.unlink, null);
+    if (!link) return;
+    const pick = $("usr-list").querySelector(`[data-pick="${link.dataset.link}"]`);
+    if (!pick.value) return toast("Спершу оберіть учасника клубу");
+    act(() => linkUser(link.dataset.link, pick.value));
   });
 
   $("code-generate").addEventListener("click", generateCodes);
