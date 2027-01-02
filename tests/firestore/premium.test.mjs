@@ -1,7 +1,7 @@
 // Titan Premium: premium/{сезон}/members/{athleteId} і birthdays/{athleteId}
 import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
 import { readFileSync } from "fs";
-import { doc, getDoc, getDocs, collection, setDoc, deleteDoc, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, getDocs, collection, setDoc, updateDoc, deleteDoc, serverTimestamp } from "firebase/firestore";
 const env = await initializeTestEnvironment({ projectId: "demo-titan", firestore: { rules: readFileSync(new URL("../../firestore.rules", import.meta.url), "utf8"), host: "127.0.0.1", port: 8080 } });
 const Y = new Date().getUTCFullYear();
 const mine = `premium/${Y}/members/a1`;
@@ -16,6 +16,8 @@ const reseed = async () => {
     await setDoc(doc(db, "logins/u2"), { email: "free@x.com", displayName: "Free", nick: "", createdAt: new Date(), lastSeen: new Date() });
     for (const p of [mine, other]) await setDoc(doc(db, p), { ...fee, updatedAt: new Date() });
     await setDoc(doc(db, "birthdays/a2"), { d: 5, m: 3, updatedAt: new Date() });
+    await setDoc(doc(db, "athletes/a3"), { name: "Test", persona: "p", emoji: "e", active: true, updatedAt: new Date() });
+    await setDoc(doc(db, "invites/free@x.com"), { athleteId: "a3", by: "adm@x.com", at: new Date() });
   });
 };
 const google = (uid, email) => env.authenticatedContext(uid, { email, email_verified: true, firebase: { sign_in_provider: "google.com" } }).firestore();
@@ -51,6 +53,18 @@ const cases = [
   ["unlinked user can't write birthday", () => put(free(), "birthdays/a1", { d: 1, m: 1 }), false],
   ["anonymous can't read birthdays", () => getDocs(collection(anon(), "birthdays")), false],
   ["admin lists birthdays", () => getDocs(collection(admin(), "birthdays")), true],
+
+  ["invited reads own invite", () => getDoc(doc(free(), "invites/free@x.com")), true],
+  ["other user can't read invite", () => getDoc(doc(member(), "invites/free@x.com")), false],
+  ["anonymous can't list invites", () => getDocs(collection(anon(), "invites")), false],
+  ["user can't create own invite", () => setDoc(doc(free(), "invites/free@x.com"), { athleteId: "a1", by: "adm@x.com", at: serverTimestamp() }), false],
+  ["admin creates invite", () => setDoc(doc(admin(), "invites/new@x.com"), { athleteId: "a3", by: "adm@x.com", at: serverTimestamp() }), true],
+  ["admin: uppercase email rejected", () => setDoc(doc(admin(), "invites/New@x.com"), { athleteId: "a3", by: "adm@x.com", at: serverTimestamp() }), false],
+  ["admin: missing athlete rejected", () => setDoc(doc(admin(), "invites/new@x.com"), { athleteId: "zz", by: "adm@x.com", at: serverTimestamp() }), false],
+  ["invited links self", () => updateDoc(doc(free(), "logins/u2"), { athleteId: "a3", linkedBy: "adm@x.com", linkedAt: serverTimestamp() }), true],
+  ["invited can't pick another athlete", () => updateDoc(doc(free(), "logins/u2"), { athleteId: "a1", linkedBy: "adm@x.com", linkedAt: serverTimestamp() }), false],
+  ["linked member can't relink", () => updateDoc(doc(member(), "logins/u1"), { athleteId: "a3", linkedBy: "adm@x.com", linkedAt: serverTimestamp() }), false],
+  ["no invite, no self link", () => updateDoc(doc(google("u3", "no@x.com"), "logins/u2"), { athleteId: "a3", linkedBy: "adm@x.com", linkedAt: serverTimestamp() }), false],
 ];
 
 let failed = 0;

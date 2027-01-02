@@ -318,6 +318,30 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
     }
 
+    // ---------- Прив'язка пошти наперед: invites/{email} ----------
+    // Адмін вписує пошту в картці атлета ще до першого входу людини. Коли власник цієї пошти входить через
+    // Google, застосунок сам ставить собі athleteId — лише той, що записав адмін.
+    match /invites/{email} {
+      allow get: if isClubAdmin() || (verifiedEmail() != '' && verifiedEmail().lower() == email);
+      allow list, delete: if isClubAdmin();
+      allow create, update: if isClubAdmin() && email == email.lower()
+        && request.resource.data.keys().hasOnly(['athleteId', 'by', 'at'])
+        && request.resource.data.athleteId is string
+        && exists(/databases/$(database)/documents/athletes/$(request.resource.data.athleteId))
+        && request.resource.data.by == verifiedEmail()
+        && request.resource.data.at == request.time;
+    }
+
+    // Додаткове правило до logins: самоприв'язка за запрошенням, лише поки запис ще нічий
+    match /logins/{uid} {
+      allow update: if request.auth != null && request.auth.uid == uid && verifiedEmail() != ''
+        && !('athleteId' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['athleteId', 'linkedAt', 'linkedBy'])
+        && request.resource.data.athleteId == get(/databases/$(database)/documents/invites/$(verifiedEmail().lower())).data.athleteId
+        && request.resource.data.linkedBy == get(/databases/$(database)/documents/invites/$(verifiedEmail().lower())).data.by
+        && request.resource.data.linkedAt == request.time;
+    }
+
     // ---------- Новорічний забіг 1 січня: реєстрація (js/newyear.js, admin.html → «Забіг 1.01») ----------
     // nyRun/{рік}/regs/{id}. Заявку створює будь-хто (анонімний профіль пристрою), лише від свого uid.
     // Бачить свої заявки лише той самий пристрій (запит where uid == свій), усі — адміни клубу.

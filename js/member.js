@@ -77,13 +77,17 @@
     const option = (v, label, cur) => `<option value="${v}"${cur === v ? " selected" : ""}>${label}</option>`;
     const days = Array.from({ length: 31 }, (_, i) => option(i + 1, i + 1, b && b.d)).join("");
     const months = Premium.MONTHS.map((m, i) => option(i + 1, m, b && b.m)).join("");
-    return `<h3 class="yearkm__title">🎂 Мій день народження</h3>
+    // Уже вказаний день народження згортаємо, щоб не займав місце
+    const two = (n) => String(n).padStart(2, "0");
+    return `<details class="fees__bdaybox"${b ? "" : " open"}>
+      <summary class="yearkm__title">🎂 ${b ? `День народження: ${two(b.d)}.${two(b.m)}` : "Мій день народження"}</summary>
       <form class="fees__bday" id="bday-form">
         <select id="bday-d" aria-label="День" required><option value="">День</option>${days}</select>
         <select id="bday-m" aria-label="Місяць" required><option value="">Місяць</option>${months}</select>
         <button class="btn btn--small" type="submit">Зберегти</button>
       </form>
-      <p class="muted small-left" id="bday-status">Лише день і місяць, щоб клуб не забув про подарунок.</p>`;
+      <p class="muted small-left" id="bday-status">Лише день і місяць, щоб клуб не забув про подарунок.</p>
+    </details>`;
   }
 
   async function update() {
