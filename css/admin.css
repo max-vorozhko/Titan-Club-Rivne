@@ -129,6 +129,8 @@ body.admin-page { display: block; min-height: 100%; }
 .person__body { padding: 0 12px 12px; font-size: 14px; }
 .person__body h3 { margin: 16px 0 6px; font: 700 15px var(--font-display); text-transform: uppercase; letter-spacing: .5px; border-top: 1px solid #dcdce0; padding-top: 12px; }
 .person__body p { margin: 0 0 8px; }
+.person__mail { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.person__mail input { flex: 1 1 180px; min-width: 0; font: 600 15px var(--font); padding: 10px; border-radius: 12px; border: 2px solid var(--ink); background: #fff; color: var(--ink); }
 .person__acts { display: flex; flex-wrap: wrap; gap: 16px; }
 .person__debt { color: #c62828; font-weight: 800; }
 .person__ok { color: var(--ok); font-weight: 800; }

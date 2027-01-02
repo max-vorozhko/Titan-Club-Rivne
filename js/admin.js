@@ -329,6 +329,7 @@
   let ykDocs = new Map();
   let fees = new Map(); // athleteId → документ Premium поточного сезону
   let birthdays = new Map();
+  let invites = new Map(); // пошта → {athleteId}: прив'язка наперед
   let openId = "";
   let filter = "all";
 
@@ -351,6 +352,7 @@
       read("пробіг", ykCol(), (s) => (ykDocs = map(s))),
       read("внески", premiumCol(), (s) => (fees = map(s))),
       read("дні народження", db.collection("birthdays"), (s) => (birthdays = map(s))),
+      read("пошти", db.collection("invites"), (s) => (invites = map(s))),
     ]);
     status("ppl-status", failed.length ? `Не вдалося завантажити: ${failed.join(", ")} 😕 Перевірте, чи опубліковані нові правила Firestore.` : "", !!failed.length);
     renderPeople();
@@ -372,6 +374,8 @@
       due: Premium.due(fee, { season: season(), runs: runsCount, km: km ? km.total : 0, birthday }),
       unchecked: !!km && km.total > 0 && !(km.verifiedKm !== undefined && Math.abs(km.verifiedKm - km.total) < 0.05),
       logins: logins.filter((l) => l.athleteId === a.id),
+      // Пошти, вписані наперед, чиї власники ще не входили
+      waiting: [...invites].filter(([email, v]) => v.athleteId === a.id && !logins.some((l) => l.athleteId && l.email.toLowerCase() === email)).map(([email]) => email),
     };
   }
 
@@ -397,7 +401,7 @@
     const q = $("ppl-search").value.trim().toLowerCase();
     const match = { all: () => true, premium: (p) => p.fee, debt: (p) => p.debt.length, due: (p) => p.due.length, km: (p) => p.unchecked }[filter];
     const list = all
-      .filter((p) => match(p) && (!q || [p.a.name, ...p.logins.map((l) => l.email)].some((t) => String(t).toLowerCase().includes(q))))
+      .filter((p) => match(p) && (!q || [p.a.name, ...p.logins.map((l) => l.email), ...p.waiting].some((t) => String(t).toLowerCase().includes(q))))
       .sort((x, y) => Number(y.a.active) - Number(x.a.active) || x.a.name.localeCompare(y.a.name, "uk"));
     $("ppl-list").innerHTML = list.length ? list.map(personRow).join("") : `<li class="muted">${athletes.length ? "Нікого не знайдено." : "Поки порожньо."}</li>`;
   }
@@ -457,12 +461,16 @@
       : "ще не вносив(ла)";
 
     const emails = p.logins.map((l) => `<p>✓ ${escapeHtml(l.email)} ${btn("unlink", "відв'язати", "link adm-danger", l.uid)}</p>`).join("");
+    const waiting = p.waiting.map((e) => `<p>⏳ ${escapeHtml(e)} <small class="muted">чекає першого входу</small> ${btn("uninvite", "прибрати", "link adm-danger", escapeHtml(e))}</p>`).join("");
     const free = logins.filter((l) => !l.athleteId);
-    const linker = p.logins.length
+    const linker = p.logins.length || p.waiting.length
       ? ""
-      : free.length
-        ? `<div class="adm-user__act"><select class="adm-user__select" data-login-for="${a.id}" aria-label="Пошта"><option value="">Обрати пошту…</option>${free.map((l) => `<option value="${l.uid}">${escapeHtml(l.email)}</option>`).join("")}</select>${btn("link", "Прив'язати", "btn btn--small")}</div>`
-        : '<p class="muted">Попросіть увійти через Google у «Профілі», тоді пошта з\'явиться тут.</p>';
+      : `<form class="person__mail" data-mail="${a.id}">
+          <input type="email" name="email" list="mails-${a.id}" placeholder="пошта@gmail.com" aria-label="Пошта Google" autocomplete="off" autocapitalize="none" required>
+          <datalist id="mails-${a.id}">${free.map((l) => `<option value="${escapeHtml(l.email)}"></option>`).join("")}</datalist>
+          <button class="btn btn--small" type="submit">Прив'язати</button>
+        </form>
+        <p class="muted">Кабінет відкриється, коли людина увійде через Google з цієї пошти.</p>`;
 
     const bd = p.birthday ? `${String(p.birthday.d).padStart(2, "0")}.${String(p.birthday.m).padStart(2, "0")}` : "не вказано";
 
@@ -471,7 +479,7 @@
       <h3>Пробіг ${season()}</h3><p>${kmText}</p>
       <p class="person__acts">${p.unchecked ? btn("kmok", "✓ підтвердити") : ""}${btn("kmset", km ? "виправити" : "ввести")}</p>
       <h3>День народження</h3><p>${bd} ${btn("bday", "змінити")}</p>
-      <h3>Вхід через Google</h3>${emails}${linker}
+      <h3>Вхід через Google</h3>${emails}${waiting}${linker}
       <p class="person__acts">${btn("rename", "змінити ім'я")}${btn("toggle", a.active ? "вибув із клубу" : "повернути в клуб")}</p>
     </div>`;
   }
@@ -548,6 +556,36 @@
     toast(athleteId ? "✓ Пошту прив'язано" : "Прив'язку знято");
   }
 
+  // Пошта з картки атлета: якщо людина вже входила — прив'язуємо одразу, інакше лишаємо запрошення
+  async function addMail(athleteId, raw) {
+    const email = raw.trim().toLowerCase();
+    if (!/^[^\s@\/]+@[^\s@\/]+\.[^\s@\/]+$/.test(email)) return toast("Перевірте пошту");
+    const nameOf = (id) => (athletes.find((a) => a.id === id) || {}).name || "іншого учасника";
+    const login = logins.find((l) => l.email.toLowerCase() === email);
+    const other = (login && login.athleteId) || (invites.get(email) || {}).athleteId;
+    if (other && other !== athleteId && !confirm(`Ця пошта вже записана за: ${nameOf(other)}. Переписати?`)) return;
+    if (login) {
+      if (invites.has(email)) await removeInvite(email);
+      return linkUser(login.uid, athleteId);
+    }
+    const next = { athleteId, by: user.email, at: FV.serverTimestamp() };
+    await db.collection("invites").doc(email).set(next);
+    invites.set(email, next);
+    toast("✓ Пошту записано");
+  }
+
+  async function removeInvite(email) {
+    await db.collection("invites").doc(email).delete();
+    invites.delete(email);
+  }
+
+  // Відв'язати: прибираємо й запрошення, інакше кабінет прив'яжеться знову сам
+  async function unlinkUser(uid) {
+    const email = ((logins.find((x) => x.uid === uid) || {}).email || "").toLowerCase();
+    if (invites.has(email)) await removeInvite(email);
+    await linkUser(uid, null);
+  }
+
   async function saveFee(id, change) {
     const cur = fees.get(id);
     const next = { since: 1, paid: [], given: [], ...cur, ...change, updatedBy: user.email, updatedAt: FV.serverTimestamp() };
@@ -592,12 +630,8 @@
       await db.collection("birthdays").doc(id).set(next);
       birthdays.set(id, next);
     },
-    async link(id) {
-      const pick = $("ppl-list").querySelector(`[data-login-for="${id}"]`);
-      if (!pick.value) return toast("Спершу оберіть пошту");
-      await linkUser(pick.value, id);
-    },
-    unlink: (id, uid) => linkUser(uid, null),
+    unlink: (id, uid) => unlinkUser(uid),
+    uninvite: (id, email) => removeInvite(email),
     async rename(id) {
       const a = athletes.find((x) => x.id === id);
       const name = prompt("Прізвище та ім'я:", a.name);
@@ -1014,6 +1048,12 @@
   $("ppl-list").addEventListener("change", (e) => {
     const sel = e.target.closest("[data-since]");
     if (sel) act(() => saveFee(sel.dataset.since, { since: Number(sel.value) }));
+  });
+  $("ppl-list").addEventListener("submit", (e) => {
+    const form = e.target.closest("[data-mail]");
+    if (!form) return;
+    e.preventDefault();
+    act(() => addMail(form.dataset.mail, form.elements.email.value));
   });
   $("usr-list").addEventListener("click", (e) => {
     const link = e.target.closest("[data-link]");

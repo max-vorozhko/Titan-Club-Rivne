@@ -59,6 +59,16 @@
           next.athleteId = d.athleteId || "";
           if (d.nick !== nick || d.displayName !== displayName) await ref.update({ nick, displayName, lastSeen: stamp });
         }
+        // Адмін міг прив'язати пошту наперед (invites/{email}): тоді кабінет відкривається сам
+        if (!next.athleteId) {
+          try {
+            const inv = await db.collection("invites").doc(String(u.email).toLowerCase()).get();
+            if (inv.exists) {
+              await ref.update({ athleteId: inv.data().athleteId, linkedAt: stamp, linkedBy: inv.data().by });
+              next.athleteId = inv.data().athleteId;
+            }
+          } catch (e) {}
+        }
         if (next.athleteId) {
           const a = await db.collection("athletes").doc(next.athleteId).get();
           next.athleteName = a.exists ? a.data().name : "";

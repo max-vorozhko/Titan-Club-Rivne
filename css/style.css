@@ -873,5 +873,9 @@ a.home-row { text-decoration: none; }
 .fees__list em { font-style: normal; font-weight: 800; font-size: 13px; color: var(--muted); }
 .fees__list .is-due em { color: #d94b00; }
 .fees__list .is-given em { color: var(--ok); }
+.fees__bdaybox summary { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; list-style: none; }
+.fees__bdaybox summary::-webkit-details-marker { display: none; }
+.fees__bdaybox summary::after { content: "+"; font: 700 26px var(--font-display); color: var(--brand); }
+.fees__bdaybox[open] summary::after { content: "−"; }
 .fees__bday { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .fees__bday select { font: 600 15px var(--font); padding: 10px; border-radius: 12px; border: 2px solid var(--ink); background: #fff; color: var(--ink); }
